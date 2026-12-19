@@ -18,10 +18,29 @@ namespace StarCitizenCompanion
         private readonly StarCitizenCompanionSettingsViewModel _settings;
         private readonly TelemetryService _telemetry;
 
-        private static readonly Brush GreenBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#81c784"));
-        private static readonly Brush AmberBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ffca28"));
-        private static readonly Brush RedBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#e57373"));
-        private static readonly Brush GrayBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#78909c"));
+        private static readonly Brush GreenBrush = CreateFrozenBrush("#4ade80");
+        private static readonly Brush AmberBrush = CreateFrozenBrush("#fbbf24");
+        private static readonly Brush RedBrush = CreateFrozenBrush("#f87171");
+        private static readonly Brush CyanBrush = CreateFrozenBrush("#38bdf8");
+        private static readonly Brush PurpleBrush = CreateFrozenBrush("#c084fc");
+        private static readonly Brush GrayBrush = CreateFrozenBrush("#64748b");
+
+        private static readonly Brush IndOnBg = CreateFrozenBrush("#102c22");
+        private static readonly Brush IndOnBorder = CreateFrozenBrush("#22c55e");
+        private static readonly Brush IndOffBg = CreateFrozenBrush("#141c29");
+        private static readonly Brush IndOffBorder = CreateFrozenBrush("#263348");
+
+        private static readonly Brush ActionActiveBg = CreateFrozenBrush("#10324a");
+        private static readonly Brush ActionActiveBorder = CreateFrozenBrush("#38bdf8");
+        private static readonly Brush ActionDefaultBg = CreateFrozenBrush("#1a2434");
+        private static readonly Brush ActionDefaultBorder = CreateFrozenBrush("#2d3e56");
+
+        private static Brush CreateFrozenBrush(string hex)
+        {
+            var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            b.Freeze();
+            return b;
+        }
 
         public StarCitizenCompanionSidebarView(
             IPlayniteAPI api,
@@ -85,30 +104,31 @@ namespace StarCitizenCompanion
             {
                 case TelemetryConnectionState.Connected:
                     DotTelemetryStatus.Fill = GreenBrush;
-                    TxtTelemetryStatus.Text = "Telemetry API 5.0.0 — Live";
+                    TxtTelemetryStatus.Text = "LIVE TELEMETRY";
                     BtnToggleConnect.Content = "Disconnect";
                     break;
                 case TelemetryConnectionState.Connecting:
                 case TelemetryConnectionState.Unavailable:
                     DotTelemetryStatus.Fill = AmberBrush;
-                    TxtTelemetryStatus.Text = "Waiting for Star Citizen...";
+                    TxtTelemetryStatus.Text = "WAITING FOR GAME";
                     BtnToggleConnect.Content = "Disconnect";
                     break;
                 case TelemetryConnectionState.AuthFailed:
                     DotTelemetryStatus.Fill = RedBrush;
-                    TxtTelemetryStatus.Text = "Authentication Failed (Passphrase)";
+                    TxtTelemetryStatus.Text = "AUTH FAILED";
                     BtnToggleConnect.Content = "Retry Connect";
                     break;
                 case TelemetryConnectionState.RateLimited:
                     DotTelemetryStatus.Fill = RedBrush;
-                    TxtTelemetryStatus.Text = "Telemetry Rate-Limited";
+                    TxtTelemetryStatus.Text = "RATE LIMITED";
                     BtnToggleConnect.Content = "Disconnect";
                     break;
                 default:
                     DotTelemetryStatus.Fill = GrayBrush;
-                    TxtTelemetryStatus.Text = "Telemetry Disconnected";
+                    TxtTelemetryStatus.Text = "DISCONNECTED";
                     TxtGameStateBadge.Text = "OFFLINE";
                     BdrPerfBadge.Visibility = Visibility.Collapsed;
+                    BdrSessionTimer.Visibility = Visibility.Collapsed;
                     BtnToggleConnect.Content = "Connect Telemetry";
                     break;
             }
@@ -121,19 +141,32 @@ namespace StarCitizenCompanion
             var shardSuffix = !string.IsNullOrWhiteSpace(s.ShardName) ? $" · {s.ShardName}" : string.Empty;
             TxtGameStateBadge.Text = (s.GameState ?? "ONLINE").ToUpperInvariant() + shardSuffix;
 
+            if (s.SessionDuration.TotalSeconds > 0)
+            {
+                BdrSessionTimer.Visibility = Visibility.Visible;
+                TxtSessionTimer.Text = $"SESSION {(int)s.SessionDuration.TotalHours:D2}:{s.SessionDuration.Minutes:D2}:{s.SessionDuration.Seconds:D2}";
+            }
+            else
+            {
+                BdrSessionTimer.Visibility = Visibility.Collapsed;
+            }
+
             if (s.ClientFps.HasValue)
             {
                 BdrPerfBadge.Visibility = Visibility.Visible;
                 var srv = s.ServerFps.HasValue ? $"{s.ServerFps.Value:F0}" : "—";
                 var ping = s.PingMs.HasValue ? $"{s.PingMs.Value:F0}ms" : "—";
-                TxtPerfBadge.Text = $"FPS: {s.ClientFps.Value:F0} | Server: {srv} | Ping: {ping}";
+                var vram = (s.VramUsedMb.HasValue && s.VramBudgetMb.HasValue && s.VramBudgetMb.Value > 0)
+                    ? $" | VRAM {s.VramUsedMb.Value / 1024.0:F1}/{s.VramBudgetMb.Value / 1024.0:F1}G"
+                    : string.Empty;
+                TxtPerfBadge.Text = $"FPS {s.ClientFps.Value:F0} | SRV {srv} | {ping}{vram}";
             }
             else
             {
                 BdrPerfBadge.Visibility = Visibility.Collapsed;
             }
 
-            // Pilot & Character
+            // Pilot & Bio-Telemetry
             if (s.HasActor)
             {
                 TxtPlayerHandle.Text = !string.IsNullOrWhiteSpace(s.PlayerName) ? s.PlayerName : "Local Pilot";
@@ -142,7 +175,7 @@ namespace StarCitizenCompanion
                 if (s.SessionUecDelta.HasValue)
                 {
                     var d = s.SessionUecDelta.Value;
-                    TxtSessionDelta.Text = d >= 0 ? $"+{d:N0} aUEC" : $"{d:N0} aUEC";
+                    TxtSessionDelta.Text = d >= 0 ? $"+{d:N0}" : $"{d:N0}";
                     TxtSessionDelta.Foreground = d >= 0 ? GreenBrush : RedBrush;
                 }
                 else
@@ -160,21 +193,17 @@ namespace StarCitizenCompanion
                 if (!string.IsNullOrWhiteSpace(s.OperatorMode)) modeText += $" · {s.OperatorMode}";
                 TxtLocomotion.Text = modeText;
 
-                TxtJurisdiction.Text = !string.IsNullOrWhiteSpace(s.Jurisdiction) ? s.Jurisdiction : "Unmonitored Space";
+                TxtJurisdiction.Text = !string.IsNullOrWhiteSpace(s.Jurisdiction) ? s.Jurisdiction : "Unmonitored";
                 TxtCrimeStat.Text = $"CS {s.CrimeStat}";
                 TxtCrimeStat.Foreground = s.CrimeStat > 0 ? RedBrush : GreenBrush;
 
-                BarHealth.Value = s.HealthPct;
-                TxtHealthPct.Text = $"{s.HealthPct:F0}%";
-                BarOxygen.Value = s.OxygenPct;
-                TxtOxygenPct.Text = $"{s.OxygenPct:F0}%";
-                BarHunger.Value = s.HungerPct;
-                TxtHungerPct.Text = $"{s.HungerPct:F0}%";
-                BarThirst.Value = s.ThirstPct;
-                TxtThirstPct.Text = $"{s.ThirstPct:F0}%";
+                BarHealth.Value = s.HealthPct; TxtHealthPct.Text = $"{s.HealthPct:F0}%";
+                BarOxygen.Value = s.OxygenPct; TxtOxygenPct.Text = $"{s.OxygenPct:F0}%";
+                BarHunger.Value = s.HungerPct; TxtHungerPct.Text = $"{s.HungerPct:F0}%";
+                BarThirst.Value = s.ThirstPct; TxtThirstPct.Text = $"{s.ThirstPct:F0}%";
 
                 var atmo = s.BreathableAtmosphere ? "Breathable" : "Suit Req.";
-                TxtVitalsExtra.Text = $"HR: {s.HeartRate:F0} BPM | Body: {s.BodyTempC:F1} °C | Ext: {s.ExternalTempC:F1} °C ({atmo})";
+                TxtVitalsExtra.Text = $"HR {s.HeartRate:F0} BPM · Body {s.BodyTempC:F1}°C · Ext {s.ExternalTempC:F1}°C ({atmo})";
 
                 if (!string.IsNullOrWhiteSpace(s.TrackedContractTitle))
                 {
@@ -191,46 +220,60 @@ namespace StarCitizenCompanion
                 }
             }
 
-            // Vehicle & Flight Instruments
+            // Ship MFD & Flight Instruments
             if (s.HasVehicle)
             {
                 TxtVehicleName.Text = s.VehicleName;
                 TxtVehicleSub.Text = string.IsNullOrWhiteSpace(s.VehicleManufacturer)
                     ? s.VehicleType
-                    : $"{s.VehicleManufacturer} · {s.VehicleType}" + (s.IsLanded ? " · Landed" : " · Airborne");
-                TxtMasterMode.Text = !string.IsNullOrWhiteSpace(s.MasterMode) ? s.MasterMode : "ACTIVE";
+                    : $"{s.VehicleManufacturer} · {s.VehicleType}" + (s.IsLanded ? " · Landed" : " · In Flight");
+
+                var mm = !string.IsNullOrWhiteSpace(s.MasterMode) ? s.MasterMode : "ACTIVE";
+                TxtMasterMode.Text = mm;
+                if (mm == "NAV") { TxtMasterMode.Foreground = CyanBrush; BdrMasterMode.BorderBrush = CyanBrush; }
+                else if (mm == "STEALTH") { TxtMasterMode.Foreground = PurpleBrush; BdrMasterMode.BorderBrush = PurpleBrush; }
+                else { TxtMasterMode.Foreground = AmberBrush; BdrMasterMode.BorderBrush = AmberBrush; }
 
                 TxtSpeed.Text = $"{s.SpeedMs:N0} m/s";
-                var altText = s.AltitudeM.HasValue ? $"{s.AltitudeM.Value:N0}m" : $"{s.RadarAltitudeM:N0}m";
-                TxtAltHeading.Text = $"{altText} / {s.HeadingDeg:F0}°";
+                TxtAltitude.Text = s.AltitudeM.HasValue ? $"{s.AltitudeM.Value:N0} m" : $"{s.RadarAltitudeM:N0} m";
+                TxtHeading.Text = $"{s.HeadingDeg:F0}°";
                 TxtGForce.Text = s.CurrentG.HasValue ? $"{s.CurrentG.Value:F1} G" : "— G";
 
-                BarHydrogen.Value = s.HydrogenFuelPct;
-                TxtHydrogenPct.Text = $"{s.HydrogenFuelPct:F0}%";
+                BarHydrogen.Value = s.HydrogenFuelPct; TxtHydrogenPct.Text = $"{s.HydrogenFuelPct:F0}%";
+                BarQuantum.Value = s.QuantumFuelPct ?? 0; TxtQuantumPct.Text = s.QuantumFuelPct.HasValue ? $"{s.QuantumFuelPct.Value:F0}%" : "N/A";
+                BarShields.Value = s.ShieldLevelPct ?? 0; TxtShieldsPct.Text = s.ShieldLevelPct.HasValue ? $"{s.ShieldLevelPct.Value:F0}%" : "N/A";
+                BarHull.Value = s.HullHealthPct ?? 0; TxtHullPct.Text = s.HullHealthPct.HasValue ? $"{s.HullHealthPct.Value:F0}%" : "N/A";
 
-                BarQuantum.Value = s.QuantumFuelPct ?? 0;
-                TxtQuantumPct.Text = s.QuantumFuelPct.HasValue ? $"{s.QuantumFuelPct.Value:F0}%" : "N/A";
-
-                BarShields.Value = s.ShieldLevelPct ?? 0;
-                TxtShieldsPct.Text = s.ShieldLevelPct.HasValue ? $"{s.ShieldLevelPct.Value:F0}%" : "N/A";
-
-                BarHull.Value = s.HullHealthPct ?? 0;
-                TxtHullPct.Text = s.HullHealthPct.HasValue ? $"{s.HullHealthPct.Value:F0}%" : "N/A";
+                SetPowerIndicator(IndPwr, TxtIndPwr, s.HasPowerState && s.PowerPlantsOn);
+                SetPowerIndicator(IndEng, TxtIndEng, s.HasPowerState && s.EnginesOn);
+                SetPowerIndicator(IndShld, TxtIndShld, s.HasPowerState && s.ShieldsPowerOn);
+                SetPowerIndicator(IndWpn, TxtIndWpn, s.HasPowerState && s.WeaponsPowerOn);
+                SetPowerIndicator(IndCool, TxtIndCool, s.HasPowerState && s.CoolersOn);
 
                 TxtGearState.Text = !string.IsNullOrWhiteSpace(s.LandingGearState) ? $"Gear: {s.LandingGearState}" : "Gear: —";
                 TxtLightsState.Text = s.LightsEnabled ? "Lights: On" : "Lights: Off";
                 TxtDoorsState.Text = !string.IsNullOrWhiteSpace(s.DoorsOpenState) ? $"Doors: {s.DoorsOpenState} ({s.DoorsLockState})" : "Doors: —";
                 TxtBoostState.Text = s.BoostEngaged ? $"Boost: ACTIVE ({s.BoostReservesPct:F0}%)" : $"Boost: {s.BoostReservesPct:F0}%";
 
+                // State-aware action buttons
+                BtnActLights.Content = s.LightsEnabled ? "Lights: ON" : "Lights: OFF";
+                BtnActLights.Background = s.LightsEnabled ? ActionActiveBg : ActionDefaultBg;
+                BtnActLights.BorderBrush = s.LightsEnabled ? ActionActiveBorder : ActionDefaultBorder;
+
+                var gearDown = string.Equals(s.LandingGearState, "Down", StringComparison.OrdinalIgnoreCase);
+                BtnActGear.Content = gearDown ? "Gear: DOWN" : "Landing Gear";
+                BtnActGear.Background = gearDown ? ActionActiveBg : ActionDefaultBg;
+                BtnActGear.BorderBrush = gearDown ? ActionActiveBorder : ActionDefaultBorder;
+
                 if (!string.IsNullOrWhiteSpace(s.QuantumState) && s.QuantumState != "Off" && s.QuantumState != "Idle")
                 {
                     BdrQuantum.Visibility = Visibility.Visible;
                     TxtQuantumStatus.Text = $"QUANTUM DRIVE — {s.QuantumState.ToUpperInvariant()}";
                     var parts = new List<string>();
-                    if (!string.IsNullOrWhiteSpace(s.QuantumDestination)) parts.Add($"Dest: {s.QuantumDestination}");
+                    if (!string.IsNullOrWhiteSpace(s.QuantumDestination)) parts.Add(s.QuantumDestination);
                     if (s.QuantumRemainingKm.HasValue) parts.Add($"{s.QuantumRemainingKm.Value:N0} km");
                     if (s.QuantumEtaSeconds.HasValue) parts.Add($"ETA {s.QuantumEtaSeconds.Value:F0}s");
-                    TxtQuantumDetails.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Aligning quantum drive...";
+                    TxtQuantumDetails.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Spooling quantum drive...";
                 }
                 else
                 {
@@ -242,15 +285,43 @@ namespace StarCitizenCompanion
                 TxtVehicleName.Text = "Not piloting a vehicle";
                 TxtVehicleSub.Text = "Enter a ship or ground vehicle to stream live flight instruments.";
                 TxtMasterMode.Text = "ON FOOT";
-                TxtSpeed.Text = "— m/s";
-                TxtAltHeading.Text = "—";
-                TxtGForce.Text = "— G";
+                TxtMasterMode.Foreground = GrayBrush;
+                BdrMasterMode.BorderBrush = GrayBrush;
+                TxtSpeed.Text = "— m/s"; TxtAltitude.Text = "— m"; TxtHeading.Text = "—°"; TxtGForce.Text = "— G";
                 BarHydrogen.Value = 0; TxtHydrogenPct.Text = "—";
                 BarQuantum.Value = 0; TxtQuantumPct.Text = "—";
                 BarShields.Value = 0; TxtShieldsPct.Text = "—";
                 BarHull.Value = 0; TxtHullPct.Text = "—";
+                SetPowerIndicator(IndPwr, TxtIndPwr, false);
+                SetPowerIndicator(IndEng, TxtIndEng, false);
+                SetPowerIndicator(IndShld, TxtIndShld, false);
+                SetPowerIndicator(IndWpn, TxtIndWpn, false);
+                SetPowerIndicator(IndCool, TxtIndCool, false);
                 BdrQuantum.Visibility = Visibility.Collapsed;
             }
+
+            // Weapons & Countermeasures
+            if (s.HasWeapons)
+            {
+                TxtWeaponsPreset.Text = !string.IsNullOrWhiteSpace(s.WeaponPresetName) ? s.WeaponPresetName : "Active";
+                TxtWeaponsReady.Text = $"{s.WeaponsReadyCount} / {s.WeaponsTotalCount} Weapons Ready";
+                TxtDecoys.Text = s.DecoyCount.HasValue ? $"DECOY: {s.DecoyCount.Value}" : "DECOY: —";
+                TxtNoise.Text = s.NoiseCount.HasValue ? $"NOISE: {s.NoiseCount.Value}" : "NOISE: —";
+            }
+            else
+            {
+                TxtWeaponsPreset.Text = "Standby";
+                TxtWeaponsReady.Text = "No weapon controls";
+                TxtDecoys.Text = "DECOY: —";
+                TxtNoise.Text = "NOISE: —";
+            }
+        }
+
+        private static void SetPowerIndicator(Border border, TextBlock label, bool isOn)
+        {
+            border.Background = isOn ? IndOnBg : IndOffBg;
+            border.BorderBrush = isOn ? IndOnBorder : IndOffBorder;
+            label.Foreground = isOn ? GreenBrush : GrayBrush;
         }
 
         private void LoadFlightLogHistory()
@@ -258,19 +329,27 @@ namespace StarCitizenCompanion
             var sessions = FlightLogStorage.LoadSessions(_settings.Plugin.GetPluginUserDataPath());
             if (sessions.Count == 0)
             {
-                TxtLifetimeStats.Text = "No flight sessions recorded yet. Sessions are saved automatically when Star Citizen finishes.";
+                TxtKpiFlights.Text = "0";
+                TxtKpiTime.Text = "0h 0m";
+                TxtKpiUec.Text = "0";
+                TxtKpiSpeed.Text = "0 m/s";
+                TxtFlightLogEmpty.Visibility = Visibility.Visible;
                 LstFlightSessions.ItemsSource = null;
                 return;
             }
 
+            TxtFlightLogEmpty.Visibility = Visibility.Collapsed;
             var totalTime = TimeSpan.FromSeconds(sessions.Sum(x => x.DurationSeconds));
             var netUec = sessions.Where(x => x.HasUecData).Sum(x => x.UecDelta);
             var maxSpeed = sessions.Max(x => x.PeakSpeedMs);
-            var netStr = netUec >= 0 ? $"+{netUec:N0}" : $"{netUec:N0}";
 
-            TxtLifetimeStats.Text = $"{sessions.Count} Flights · {(int)totalTime.TotalHours}h {totalTime.Minutes}m Total · Net {netStr} aUEC · Top Speed {maxSpeed:N0} m/s";
+            TxtKpiFlights.Text = sessions.Count.ToString();
+            TxtKpiTime.Text = $"{(int)totalTime.TotalHours}h {totalTime.Minutes}m";
+            TxtKpiUec.Text = netUec >= 0 ? $"+{netUec:N0}" : $"{netUec:N0}";
+            TxtKpiUec.Foreground = netUec >= 0 ? AmberBrush : RedBrush;
+            TxtKpiSpeed.Text = $"{maxSpeed:N0} m/s";
 
-            var rows = sessions.Take(10).Select(s =>
+            var rows = sessions.Take(8).Select(s =>
             {
                 var dateStr = s.EndTimeUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
                 var dur = $"{(int)s.Duration.TotalHours:D2}h {s.Duration.Minutes:D2}m";
@@ -366,22 +445,29 @@ namespace StarCitizenCompanion
         private async Task LoadRsiStatusAsync()
         {
             TxtRsiStatus.Text = "Checking RSI server status...";
-            TxtRsiDetails.Text = "";
+            LstRsiSystems.ItemsSource = null;
 
             try
             {
                 var status = await RsiStatusService.GetStatusAsync(true);
                 TxtRsiStatus.Text = status.GetStatusText();
-                TxtRsiStatus.Foreground = (status.SummaryStatus == RsiSystemStatus.Operational) ? GreenBrush : RedBrush;
+                TxtRsiStatus.Foreground = status.SummaryStatus == RsiSystemStatus.Operational
+                    ? GreenBrush
+                    : (status.SummaryStatus == RsiSystemStatus.Degraded ? AmberBrush : RedBrush);
 
-                var details = string.Join("\n", status.Systems.Select(s => $"• {s.Name}: {s.Status}"));
-                TxtRsiDetails.Text = details;
+                LstRsiSystems.ItemsSource = status.Systems.Select(s => new RsiSystemRow
+                {
+                    Name = s.Name,
+                    StatusText = s.Status.ToString().ToUpperInvariant(),
+                    StatusBrush = s.Status == RsiSystemStatus.Operational
+                        ? GreenBrush
+                        : (s.Status == RsiSystemStatus.Degraded ? AmberBrush : RedBrush)
+                }).ToList();
             }
             catch (Exception ex)
             {
-                TxtRsiStatus.Text = "Failed to load RSI server status.";
+                TxtRsiStatus.Text = "Failed to load RSI server status: " + ex.Message;
                 TxtRsiStatus.Foreground = RedBrush;
-                TxtRsiDetails.Text = ex.Message;
             }
         }
 
@@ -427,6 +513,13 @@ namespace StarCitizenCompanion
             public string DetailsText { get; set; }
             public string DeltaText { get; set; }
             public Brush DeltaBrush { get; set; }
+        }
+
+        private class RsiSystemRow
+        {
+            public string Name { get; set; }
+            public string StatusText { get; set; }
+            public Brush StatusBrush { get; set; }
         }
     }
 }

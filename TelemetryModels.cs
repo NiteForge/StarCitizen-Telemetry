@@ -89,6 +89,22 @@ namespace StarCitizenCompanion
         public float? QuantumEtaSeconds { get; set; }
         public double? QuantumRemainingKm { get; set; }
 
+        // Vehicle Power Systems
+        public bool HasPowerState { get; set; }
+        public bool PowerPlantsOn { get; set; }
+        public bool EnginesOn { get; set; }
+        public bool WeaponsPowerOn { get; set; }
+        public bool ShieldsPowerOn { get; set; }
+        public bool CoolersOn { get; set; }
+
+        // Weapons & Countermeasures
+        public bool HasWeapons { get; set; }
+        public string WeaponPresetName { get; set; } = string.Empty;
+        public int WeaponsReadyCount { get; set; }
+        public int WeaponsTotalCount { get; set; }
+        public uint? DecoyCount { get; set; }
+        public uint? NoiseCount { get; set; }
+
         // Session live stats
         public TimeSpan SessionDuration { get; set; }
         public long? SessionUecDelta { get; set; }

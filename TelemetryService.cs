@@ -543,6 +543,16 @@ namespace StarCitizenCompanion
                     }
                 }
 
+                if (vs.Power != null)
+                {
+                    snap.HasPowerState = true;
+                    snap.PowerPlantsOn = vs.Power.Powerplants;
+                    snap.EnginesOn = vs.Power.Engines;
+                    snap.WeaponsPowerOn = vs.Power.Weapons;
+                    snap.ShieldsPowerOn = vs.Power.ShieldGenerators;
+                    snap.CoolersOn = vs.Power.Coolers;
+                }
+
                 if (vs.QuantumTravel != null)
                 {
                     snap.QuantumState = FormatQuantumState(vs.QuantumTravel.State);
@@ -554,6 +564,22 @@ namespace StarCitizenCompanion
                     }
                     if (vs.QuantumTravel.HasEtaSeconds) snap.QuantumEtaSeconds = vs.QuantumTravel.EtaSeconds;
                     if (vs.QuantumTravel.HasRemainingDistanceM) snap.QuantumRemainingKm = vs.QuantumTravel.RemainingDistanceM / 1000.0;
+                }
+            }
+
+            // Weapons frame
+            if (frame.Weapons != null)
+            {
+                snap.HasWeapons = true;
+                snap.WeaponPresetName = frame.Weapons.PresetName ?? string.Empty;
+                snap.WeaponsTotalCount = frame.Weapons.Weapons.Count;
+                snap.WeaponsReadyCount = frame.Weapons.Weapons.Count(w => w.ReadyToFire);
+                foreach (var cm in frame.Weapons.Countermeasures)
+                {
+                    if (cm.Type == Countermeasures.Types.CountermeasureType.Decoy)
+                        snap.DecoyCount = (snap.DecoyCount ?? 0) + cm.Amount;
+                    else if (cm.Type == Countermeasures.Types.CountermeasureType.Noise)
+                        snap.NoiseCount = (snap.NoiseCount ?? 0) + cm.Amount;
                 }
             }
 
