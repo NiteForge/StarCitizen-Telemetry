@@ -53,7 +53,11 @@ namespace StarCitizenCompanion
 
         public event Action<TelemetryConnectionState, string> ConnectionStateChanged;
         public event Action<TelemetrySnapshot> SnapshotUpdated;
+        public event Action<FlightSessionRecord> SessionCheckpointed;
         public event Action<FlightSessionRecord> SessionCompleted;
+
+        private DateTime _lastCheckpointUtc = DateTime.MinValue;
+        private const int AutoCheckpointIntervalSeconds = 30;
 
         public static bool ValidatePassphrase(string raw, out string trimmed, out string error)
         {
@@ -116,6 +120,14 @@ namespace StarCitizenCompanion
             SetConnectionState(TelemetryConnectionState.Disconnected, "Telemetry disconnected.");
         }
 
+        public FlightSessionRecord GetActiveSessionPreview(string gameName = "Star Citizen")
+        {
+            lock (_syncLock)
+            {
+                return _activeSession?.ToRecord(gameName);
+            }
+        }
+
         public FlightSessionRecord FinalizeActiveSessionIfMeaningful(string gameName)
         {
             FlightSessionRecord record = null;
@@ -126,6 +138,7 @@ namespace StarCitizenCompanion
                     record = _activeSession.ToRecord(gameName);
                 }
                 _activeSession = null;
+                _lastCheckpointUtc = DateTime.MinValue;
             }
 
             if (record != null)
@@ -584,6 +597,8 @@ namespace StarCitizenCompanion
             }
 
             // Update session accumulator
+            FlightSessionRecord checkpointToEmit = null;
+            FlightSessionRecord completedToEmit = null;
             lock (_syncLock)
             {
                 if (frame.Game?.State == Sc.Game.Telemetry.V1.GameState.InGame || snap.HasActor)
@@ -591,8 +606,26 @@ namespace StarCitizenCompanion
                     if (_activeSession == null)
                     {
                         _activeSession = new SessionAccumulator(DateTime.UtcNow);
+                        _lastCheckpointUtc = DateTime.MinValue;
                     }
                     _activeSession.Observe(snap, frame.Events);
+
+                    var nowUtc = DateTime.UtcNow;
+                    if (_activeSession.IsMeaningful &&
+                        (_lastCheckpointUtc == DateTime.MinValue || (nowUtc - _lastCheckpointUtc).TotalSeconds >= AutoCheckpointIntervalSeconds))
+                    {
+                        _lastCheckpointUtc = nowUtc;
+                        checkpointToEmit = _activeSession.ToRecord("Star Citizen");
+                    }
+                }
+                else if (frame.Game?.State == Sc.Game.Telemetry.V1.GameState.FrontEnd && _activeSession != null)
+                {
+                    if (_activeSession.IsMeaningful)
+                    {
+                        completedToEmit = _activeSession.ToRecord("Star Citizen");
+                    }
+                    _activeSession = null;
+                    _lastCheckpointUtc = DateTime.MinValue;
                 }
 
                 if (_activeSession != null)
@@ -605,6 +638,15 @@ namespace StarCitizenCompanion
                 }
 
                 _latestSnapshot = snap;
+            }
+
+            if (checkpointToEmit != null)
+            {
+                try { SessionCheckpointed?.Invoke(checkpointToEmit); } catch { }
+            }
+            if (completedToEmit != null)
+            {
+                try { SessionCompleted?.Invoke(completedToEmit); } catch { }
             }
 
             return snap;
@@ -724,6 +766,7 @@ namespace StarCitizenCompanion
 
         private class SessionAccumulator
         {
+            public string Id { get; } = Guid.NewGuid().ToString("N");
             public DateTime StartTimeUtc { get; }
             public DateTime LastSeenUtc { get; private set; }
             public string PlayerName { get; private set; } = string.Empty;
@@ -811,6 +854,7 @@ namespace StarCitizenCompanion
                 var orderedShips = _shipSamples.OrderByDescending(kv => kv.Value).Select(kv => kv.Key).ToList();
                 return new FlightSessionRecord
                 {
+                    Id = Id,
                     GameName = string.IsNullOrWhiteSpace(gameName) ? "Star Citizen" : gameName,
                     PlayerName = PlayerName,
                     ShardName = ShardName,

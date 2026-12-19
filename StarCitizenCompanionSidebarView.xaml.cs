@@ -60,7 +60,8 @@ namespace StarCitizenCompanion
         {
             _telemetry.ConnectionStateChanged += OnTelemetryConnectionStateChanged;
             _telemetry.SnapshotUpdated += OnTelemetrySnapshotUpdated;
-            _telemetry.SessionCompleted += OnTelemetrySessionCompleted;
+            _telemetry.SessionCheckpointed += OnTelemetrySessionUpdated;
+            _telemetry.SessionCompleted += OnTelemetrySessionUpdated;
 
             CardQuickActions.Visibility = _settings.Settings.EnableQuickActions ? Visibility.Visible : Visibility.Collapsed;
 
@@ -78,7 +79,8 @@ namespace StarCitizenCompanion
         {
             _telemetry.ConnectionStateChanged -= OnTelemetryConnectionStateChanged;
             _telemetry.SnapshotUpdated -= OnTelemetrySnapshotUpdated;
-            _telemetry.SessionCompleted -= OnTelemetrySessionCompleted;
+            _telemetry.SessionCheckpointed -= OnTelemetrySessionUpdated;
+            _telemetry.SessionCompleted -= OnTelemetrySessionUpdated;
         }
 
         private void OnTelemetryConnectionStateChanged(TelemetryConnectionState state, string message)
@@ -91,7 +93,7 @@ namespace StarCitizenCompanion
             Dispatcher.BeginInvoke(new Action(() => ApplySnapshot(snap)));
         }
 
-        private void OnTelemetrySessionCompleted(FlightSessionRecord record)
+        private void OnTelemetrySessionUpdated(FlightSessionRecord record)
         {
             Dispatcher.BeginInvoke(new Action(LoadFlightLogHistory));
         }
@@ -145,10 +147,25 @@ namespace StarCitizenCompanion
             {
                 BdrSessionTimer.Visibility = Visibility.Visible;
                 TxtSessionTimer.Text = $"SESSION {(int)s.SessionDuration.TotalHours:D2}:{s.SessionDuration.Minutes:D2}:{s.SessionDuration.Seconds:D2}";
+
+                var active = _telemetry.GetActiveSessionPreview();
+                if (active != null)
+                {
+                    BdrActiveFlight.Visibility = Visibility.Visible;
+                    var ship = !string.IsNullOrWhiteSpace(active.PrimaryShip) ? active.PrimaryShip : "On Foot";
+                    TxtActiveFlightHeader.Text = $"RECORDING LIVE — {ship} ({(int)active.Duration.TotalHours:D2}:{active.Duration.Minutes:D2}:{active.Duration.Seconds:D2})";
+                    var loc = !string.IsNullOrWhiteSpace(active.LastLocation) ? $" · {active.LastLocation}" : string.Empty;
+                    TxtActiveFlightDetails.Text = $"Peak {active.PeakSpeedMs:N0} m/s · {active.PeakGForce:F1} G · Deaths: {active.Deaths}{loc}";
+                    TxtActiveFlightDelta.Text = active.HasUecData
+                        ? (active.UecDelta >= 0 ? $"+{active.UecDelta:N0} aUEC" : $"{active.UecDelta:N0} aUEC")
+                        : "—";
+                    TxtActiveFlightDelta.Foreground = !active.HasUecData ? GrayBrush : (active.UecDelta >= 0 ? GreenBrush : RedBrush);
+                }
             }
             else
             {
                 BdrSessionTimer.Visibility = Visibility.Collapsed;
+                BdrActiveFlight.Visibility = Visibility.Collapsed;
             }
 
             if (s.ClientFps.HasValue)
@@ -423,6 +440,25 @@ namespace StarCitizenCompanion
                 "Star Citizen Telemetry Actions",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
+        }
+
+        private void BtnSaveFlightNow_Click(object sender, RoutedEventArgs e)
+        {
+            var saved = _telemetry.FinalizeActiveSessionIfMeaningful("Star Citizen");
+            if (saved != null)
+            {
+                LoadFlightLogHistory();
+                TxtActionFeedback.Text = $"Flight saved to Flight Log ({saved.PrimaryShip}, {(int)saved.Duration.TotalMinutes}m).";
+                TxtActionFeedback.Foreground = GreenBrush;
+            }
+            else
+            {
+                _api.Dialogs.ShowMessage(
+                    "No active flight data to save yet. Connect telemetry while in-game first.",
+                    "Flight Log",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
         }
 
         private void BtnOpenFlightLog_Click(object sender, RoutedEventArgs e)

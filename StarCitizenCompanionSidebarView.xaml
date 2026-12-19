@@ -494,9 +494,33 @@
                         <StackPanel>
                             <DockPanel Margin="0,0,0,12">
                                 <TextBlock Text="FLIGHT LOG &amp; PILOT STATS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentCyanBrush}" VerticalAlignment="Center"/>
-                                <Button x:Name="BtnOpenFlightLog" Content="Open FlightLog.md" Style="{StaticResource CockpitButton}"
-                                        Padding="10,4" FontSize="11" Click="BtnOpenFlightLog_Click" HorizontalAlignment="Right"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="BtnSaveFlightNow" Content="Save Flight Now" Style="{StaticResource CockpitPrimaryButton}"
+                                            Padding="10,4" FontSize="11" Click="BtnSaveFlightNow_Click" Margin="0,0,6,0"/>
+                                    <Button x:Name="BtnOpenFlightLog" Content="Open FlightLog.md" Style="{StaticResource CockpitButton}"
+                                            Padding="10,4" FontSize="11" Click="BtnOpenFlightLog_Click"/>
+                                </StackPanel>
                             </DockPanel>
+
+                            <!-- Live Active Flight Recording Card -->
+                            <Border x:Name="BdrActiveFlight" Background="#102536" BorderBrush="#38bdf8" BorderThickness="1"
+                                    CornerRadius="8" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="8" Height="8" Fill="#4ade80" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                            <TextBlock x:Name="TxtActiveFlightHeader" Text="RECORDING LIVE FLIGHT" FontSize="11" FontWeight="Bold" Foreground="#4ade80"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="TxtActiveFlightDetails" Text="" FontSize="11" Foreground="#cbd5e1" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtActiveFlightDelta" Grid.Column="1" Text="+0 aUEC" FontSize="13" FontWeight="Bold"
+                                               Foreground="#4ade80" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                </Grid>
+                            </Border>
 
                             <!-- 4 Lifetime KPI Tiles -->
                             <UniformGrid Columns="4" Margin="0,0,0,14">

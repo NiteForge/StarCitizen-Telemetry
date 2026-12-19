@@ -25,6 +25,7 @@ namespace StarCitizenCompanion
         {
             settings = new StarCitizenCompanionSettingsViewModel(this);
             Telemetry = new TelemetryService();
+            Telemetry.SessionCheckpointed += OnTelemetrySessionCheckpointed;
             Telemetry.SessionCompleted += OnTelemetrySessionCompleted;
 
             Properties = new GenericPluginProperties
@@ -79,10 +80,16 @@ namespace StarCitizenCompanion
             }
         }
 
+        private void OnTelemetrySessionCheckpointed(FlightSessionRecord record)
+        {
+            if (record == null || !settings.Settings.SaveFlightLog) return;
+            FlightLogStorage.UpsertSession(GetPluginUserDataPath(), record, appendMarkdown: false);
+        }
+
         private void OnTelemetrySessionCompleted(FlightSessionRecord record)
         {
             if (record == null || !settings.Settings.SaveFlightLog) return;
-            FlightLogStorage.SaveSession(GetPluginUserDataPath(), record);
+            FlightLogStorage.UpsertSession(GetPluginUserDataPath(), record, appendMarkdown: true);
         }
 
         private bool IsStarCitizen(Game game)

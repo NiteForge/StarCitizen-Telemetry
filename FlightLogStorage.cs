@@ -11,6 +11,7 @@ namespace StarCitizenCompanion
     public static class FlightLogStorage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
+        private static readonly object _fileLock = new object();
         private const int MaxStoredSessions = 200;
 
         private static string EnsureDir(string pluginUserDataPath)
@@ -38,46 +39,68 @@ namespace StarCitizenCompanion
 
         public static List<FlightSessionRecord> LoadSessions(string pluginUserDataPath)
         {
-            try
+            lock (_fileLock)
             {
-                var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
-                if (!File.Exists(jsonPath))
+                try
                 {
+                    var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
+                    if (!File.Exists(jsonPath))
+                    {
+                        return new List<FlightSessionRecord>();
+                    }
+
+                    var list = Serialization.FromJsonFile<List<FlightSessionRecord>>(jsonPath);
+                    return list ?? new List<FlightSessionRecord>();
+                }
+                catch (Exception ex)
+                {
+                    logger.Warn(ex, "Failed to load flight sessions JSON.");
                     return new List<FlightSessionRecord>();
                 }
-
-                var list = Serialization.FromJsonFile<List<FlightSessionRecord>>(jsonPath);
-                return list ?? new List<FlightSessionRecord>();
-            }
-            catch (Exception ex)
-            {
-                logger.Warn(ex, "Failed to load flight sessions JSON.");
-                return new List<FlightSessionRecord>();
             }
         }
 
         public static void SaveSession(string pluginUserDataPath, FlightSessionRecord session)
         {
+            UpsertSession(pluginUserDataPath, session, appendMarkdown: true);
+        }
+
+        public static void UpsertSession(string pluginUserDataPath, FlightSessionRecord session, bool appendMarkdown)
+        {
             if (session == null) return;
 
-            try
+            lock (_fileLock)
             {
-                var sessions = LoadSessions(pluginUserDataPath);
-                sessions.Insert(0, session);
-                if (sessions.Count > MaxStoredSessions)
+                try
                 {
-                    sessions = sessions.Take(MaxStoredSessions).ToList();
+                    var sessions = LoadSessions(pluginUserDataPath);
+                    var existingIdx = sessions.FindIndex(s => string.Equals(s.Id, session.Id, StringComparison.OrdinalIgnoreCase));
+                    if (existingIdx >= 0)
+                    {
+                        sessions[existingIdx] = session;
+                    }
+                    else
+                    {
+                        sessions.Insert(0, session);
+                    }
+
+                    if (sessions.Count > MaxStoredSessions)
+                    {
+                        sessions = sessions.Take(MaxStoredSessions).ToList();
+                    }
+
+                    var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
+                    File.WriteAllText(jsonPath, Serialization.ToJson(sessions, true), Encoding.UTF8);
+
+                    if (appendMarkdown)
+                    {
+                        AppendMarkdown(pluginUserDataPath, session);
+                    }
                 }
-
-                var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
-                File.WriteAllText(jsonPath, Serialization.ToJson(sessions, true), Encoding.UTF8);
-
-                AppendMarkdown(pluginUserDataPath, session);
-                logger.Info($"Saved flight session {session.Id} to flight log.");
-            }
-            catch (Exception ex)
-            {
-                logger.Warn(ex, "Failed to save flight session.");
+                catch (Exception ex)
+                {
+                    logger.Warn(ex, "Failed to save flight session.");
+                }
             }
         }
 
@@ -91,7 +114,7 @@ namespace StarCitizenCompanion
             var shipStr = session.ShipsFlown.Count > 0 ? string.Join(", ", session.ShipsFlown) : "On Foot / Unknown";
             var timeStamp = session.EndTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 
-            var isNewFile = !File.Exists(filePath);
+            var isNewFile = !File.Exists(filePath) || new FileInfo(filePath).Length < 120;
             var sb = new StringBuilder();
 
             if (isNewFile)
@@ -120,7 +143,14 @@ namespace StarCitizenCompanion
             sb.AppendLine("---");
             sb.AppendLine();
 
-            File.AppendAllText(filePath, sb.ToString(), Encoding.UTF8);
+            if (isNewFile)
+            {
+                File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
+            }
+            else
+            {
+                File.AppendAllText(filePath, sb.ToString(), Encoding.UTF8);
+            }
         }
     }
 }
