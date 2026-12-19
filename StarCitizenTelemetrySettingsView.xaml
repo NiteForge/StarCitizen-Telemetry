@@ -59,10 +59,7 @@
             <!-- UI & Maintenance -->
             <Border BorderBrush="#3a4252" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="RSI Status &amp; Maintenance" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
-
-                    <CheckBox Content="Show live RSI Server Status button in Playnite Top Panel"
-                              IsChecked="{Binding Settings.ShowRsiStatusTopPanel}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Maintenance" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
                     <TextBlock Text="Star Citizen LIVE Directory (optional override for maintenance tools)" FontSize="12" Margin="0,0,0,4"/>
                     <TextBlock Text="Leave empty to auto-detect from your Playnite Star Citizen game entry."

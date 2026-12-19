@@ -144,41 +144,6 @@ namespace StarCitizenTelemetry
             };
         }
 
-        public override IEnumerable<TopPanelItem> GetTopPanelItems()
-        {
-            if (!settings.Settings.ShowRsiStatusTopPanel) yield break;
-
-            var iconPath = Path.Combine(GetPluginFolder(), "icon.png");
-
-            yield return new TopPanelItem
-            {
-                Icon = iconPath,
-                Title = "RSI Status",
-                Visible = true,
-                Activated = async () =>
-                {
-                    var status = await RsiStatusService.GetStatusAsync(true);
-                    var details = status.GetStatusText();
-                    foreach (var sys in status.Systems)
-                    {
-                        details += $"\n• {sys.Name}: {sys.Status}";
-                    }
-
-                    var clicked = PlayniteApi.Dialogs.ShowMessage(
-                        $"RSI Server Status:\n\n{details}\n\nOpen the official RSI Status page in your browser?",
-                        "RSI Status",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Information
-                    );
-
-                    if (clicked == System.Windows.MessageBoxResult.Yes)
-                    {
-                        Process.Start(new ProcessStartInfo("https://status.robertsspaceindustries.com/") { UseShellExecute = true });
-                    }
-                }
-            };
-        }
-
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
         {
             var scGames = args.Games.Where(IsStarCitizen).ToList();
