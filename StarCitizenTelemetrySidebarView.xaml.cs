@@ -29,6 +29,10 @@ namespace StarCitizenTelemetry
         private static readonly Brush IndOnBorder = CreateFrozenBrush("#22c55e");
         private static readonly Brush IndOffBg = CreateFrozenBrush("#141c29");
         private static readonly Brush IndOffBorder = CreateFrozenBrush("#263348");
+        private static readonly Brush IndWarnBg = CreateFrozenBrush("#33230f");
+        private static readonly Brush IndWarnBorder = CreateFrozenBrush("#f59e0b");
+        private static readonly Brush IndCritBg = CreateFrozenBrush("#3b1219");
+        private static readonly Brush IndCritBorder = CreateFrozenBrush("#ef4444");
 
         private static readonly Brush ActionActiveBg = CreateFrozenBrush("#10324a");
         private static readonly Brush ActionActiveBorder = CreateFrozenBrush("#38bdf8");
@@ -131,6 +135,7 @@ namespace StarCitizenTelemetry
                     TxtGameStateBadge.Text = "OFFLINE";
                     BdrPerfBadge.Visibility = Visibility.Collapsed;
                     BdrSessionTimer.Visibility = Visibility.Collapsed;
+                    BdrHeroAlert.Visibility = Visibility.Collapsed;
                     BtnToggleConnect.Content = "Connect Telemetry";
                     break;
             }
@@ -210,9 +215,31 @@ namespace StarCitizenTelemetry
                 if (!string.IsNullOrWhiteSpace(s.OperatorMode)) modeText += $" · {s.OperatorMode}";
                 TxtLocomotion.Text = modeText;
 
+                if (!string.IsNullOrWhiteSpace(s.SeatName))
+                {
+                    BdrSeatName.Visibility = Visibility.Visible;
+                    TxtSeatName.Text = $"Seat: {s.SeatName}";
+                }
+                else
+                {
+                    BdrSeatName.Visibility = Visibility.Collapsed;
+                }
+
                 TxtJurisdiction.Text = !string.IsNullOrWhiteSpace(s.Jurisdiction) ? s.Jurisdiction : "Unmonitored";
                 TxtCrimeStat.Text = $"CS {s.CrimeStat}";
                 TxtCrimeStat.Foreground = s.CrimeStat > 0 ? RedBrush : GreenBrush;
+
+                if (s.IntoxicationLevel > 0)
+                {
+                    BdrIntoxication.Visibility = Visibility.Visible;
+                    TxtIntoxication.Text = s.IntoxicationLevel == 1 ? "Mild Intox"
+                        : (s.IntoxicationLevel == 2 ? "Intoxicated" : "OVERDOSED");
+                    TxtIntoxication.Foreground = s.IntoxicationLevel >= 3 ? RedBrush : AmberBrush;
+                }
+                else
+                {
+                    BdrIntoxication.Visibility = Visibility.Collapsed;
+                }
 
                 BarHealth.Value = s.HealthPct; TxtHealthPct.Text = $"{s.HealthPct:F0}%";
                 BarOxygen.Value = s.OxygenPct; TxtOxygenPct.Text = $"{s.OxygenPct:F0}%";
@@ -221,6 +248,7 @@ namespace StarCitizenTelemetry
 
                 var atmo = s.BreathableAtmosphere ? "Breathable" : "Suit Req.";
                 TxtVitalsExtra.Text = $"HR {s.HeartRate:F0} BPM · Body {s.BodyTempC:F1}°C · Ext {s.ExternalTempC:F1}°C ({atmo})";
+                TxtEnvironmentExtra.Text = $"Gravity {s.GravityG:F2} G · Pressure {s.PressureAtm:F2} atm · Radiation {s.AmbientRadiationRate:F2}";
 
                 if (!string.IsNullOrWhiteSpace(s.TrackedContractTitle))
                 {
@@ -230,6 +258,19 @@ namespace StarCitizenTelemetry
                     TxtContractObjective.Text = !string.IsNullOrWhiteSpace(s.TrackedContractObjective)
                         ? s.TrackedContractObjective
                         : (string.IsNullOrWhiteSpace(s.TrackedContractGiver) ? "Active Contract" : $"Giver: {s.TrackedContractGiver}");
+
+                    if (s.TrackedContractEndsAtUnixMs.HasValue)
+                    {
+                        var nowMs = s.GameTimeUnixMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                        var rem = TimeSpan.FromMilliseconds(Math.Max(0, s.TrackedContractEndsAtUnixMs.Value - nowMs));
+                        TxtContractTimer.Text = rem.TotalHours >= 1
+                            ? $"ENDS IN {(int)rem.TotalHours:D2}:{rem.Minutes:D2}:{rem.Seconds:D2}"
+                            : $"ENDS IN {rem.Minutes:D2}:{rem.Seconds:D2}";
+                    }
+                    else
+                    {
+                        TxtContractTimer.Text = string.Empty;
+                    }
                 }
                 else
                 {
@@ -246,7 +287,7 @@ namespace StarCitizenTelemetry
                     : $"{s.VehicleManufacturer} · {s.VehicleType}" + (s.IsLanded ? " · Landed" : " · In Flight");
 
                 var mm = !string.IsNullOrWhiteSpace(s.MasterMode) ? s.MasterMode : "ACTIVE";
-                TxtMasterMode.Text = mm;
+                TxtMasterMode.Text = s.MasterModeSpooled || string.IsNullOrWhiteSpace(s.MasterMode) ? mm : $"{mm} (SPOOLING)";
                 if (mm == "NAV") { TxtMasterMode.Foreground = CyanBrush; BdrMasterMode.BorderBrush = CyanBrush; }
                 else if (mm == "STEALTH") { TxtMasterMode.Foreground = PurpleBrush; BdrMasterMode.BorderBrush = PurpleBrush; }
                 else { TxtMasterMode.Foreground = AmberBrush; BdrMasterMode.BorderBrush = AmberBrush; }
@@ -256,21 +297,60 @@ namespace StarCitizenTelemetry
                 TxtHeading.Text = $"{s.HeadingDeg:F0}°";
                 TxtGForce.Text = s.CurrentG.HasValue ? $"{s.CurrentG.Value:F1} G" : "— G";
 
+                var peakGText = s.PeakG.HasValue ? $"{s.PeakG.Value:F1} G" : "—";
+                var boostWarn = s.BoostCritical ? " [CRITICAL]" : string.Empty;
+                TxtFlightInstrumentsExtra.Text = $"VSI {s.VerticalSpeedMs:+0.0;-0.0;0.0} m/s · Atmo {s.AtmosphericDensity:F2} kg/m³ · Peak G {peakGText} · Boost Out {s.BoostOutputPct:F0}%{boostWarn}";
+
                 BarHydrogen.Value = s.HydrogenFuelPct; TxtHydrogenPct.Text = $"{s.HydrogenFuelPct:F0}%";
                 BarQuantum.Value = s.QuantumFuelPct ?? 0; TxtQuantumPct.Text = s.QuantumFuelPct.HasValue ? $"{s.QuantumFuelPct.Value:F0}%" : "N/A";
                 BarShields.Value = s.ShieldLevelPct ?? 0; TxtShieldsPct.Text = s.ShieldLevelPct.HasValue ? $"{s.ShieldLevelPct.Value:F0}%" : "N/A";
                 BarHull.Value = s.HullHealthPct ?? 0; TxtHullPct.Text = s.HullHealthPct.HasValue ? $"{s.HullHealthPct.Value:F0}%" : "N/A";
 
+                if (s.ShieldFacesPct != null && s.ShieldFacesPct.Count > 0)
+                {
+                    TxtShieldFaces.Visibility = Visibility.Visible;
+                    if (s.ShieldFacesPct.Count == 1)
+                        TxtShieldFaces.Text = $"Bubble: {s.ShieldFacesPct[0]:F0}%";
+                    else if (s.ShieldFacesPct.Count == 2)
+                        TxtShieldFaces.Text = $"F {s.ShieldFacesPct[0]:F0}% · B {s.ShieldFacesPct[1]:F0}%";
+                    else if (s.ShieldFacesPct.Count >= 4)
+                        TxtShieldFaces.Text = $"F {s.ShieldFacesPct[0]:F0}% · B {s.ShieldFacesPct[1]:F0}% · L {s.ShieldFacesPct[2]:F0}% · R {s.ShieldFacesPct[3]:F0}%";
+                }
+                else
+                {
+                    TxtShieldFaces.Visibility = Visibility.Collapsed;
+                }
+
                 SetPowerIndicator(IndPwr, TxtIndPwr, s.HasPowerState && s.PowerPlantsOn);
                 SetPowerIndicator(IndEng, TxtIndEng, s.HasPowerState && s.EnginesOn);
                 SetPowerIndicator(IndShld, TxtIndShld, s.HasPowerState && s.ShieldsPowerOn);
+                SetPowerIndicator(IndEmit, TxtIndEmit, s.HasPowerState && s.ShieldEmittersOn);
                 SetPowerIndicator(IndWpn, TxtIndWpn, s.HasPowerState && s.WeaponsPowerOn);
                 SetPowerIndicator(IndCool, TxtIndCool, s.HasPowerState && s.CoolersOn);
+                SetPowerIndicator(IndLife, TxtIndLife, s.HasPowerState && s.LifeSupportOn);
+                SetPowerIndicator(IndGrav, TxtIndGrav, s.HasPowerState && s.GravityGeneratorsOn);
+                SetPowerIndicator(IndSens, TxtIndSens, s.HasPowerState && s.SensorsOn);
 
                 TxtGearState.Text = !string.IsNullOrWhiteSpace(s.LandingGearState) ? $"Gear: {s.LandingGearState}" : "Gear: —";
+                if (!string.IsNullOrWhiteSpace(s.VtolState))
+                {
+                    BdrVtolState.Visibility = Visibility.Visible;
+                    TxtVtolState.Text = $"VTOL: {s.VtolState}";
+                }
+                else BdrVtolState.Visibility = Visibility.Collapsed;
+
+                if (!string.IsNullOrWhiteSpace(s.TransformationState))
+                {
+                    BdrTransformState.Visibility = Visibility.Visible;
+                    TxtTransformState.Text = $"Config: {s.TransformationState}";
+                }
+                else BdrTransformState.Visibility = Visibility.Collapsed;
+
                 TxtLightsState.Text = s.LightsEnabled ? "Lights: On" : "Lights: Off";
                 TxtDoorsState.Text = !string.IsNullOrWhiteSpace(s.DoorsOpenState) ? $"Doors: {s.DoorsOpenState} ({s.DoorsLockState})" : "Doors: —";
-                TxtBoostState.Text = s.BoostEngaged ? $"Boost: ACTIVE ({s.BoostReservesPct:F0}%)" : $"Boost: {s.BoostReservesPct:F0}%";
+                TxtBoostState.Text = s.BoostEngaged
+                    ? $"Boost: ACTIVE ({s.BoostReservesPct:F0}%)"
+                    : (s.BoostCritical ? $"Boost: CRITICAL ({s.BoostReservesPct:F0}%)" : $"Boost: {s.BoostReservesPct:F0}%");
 
                 // State-aware action buttons
                 BtnActLights.Content = s.LightsEnabled ? "Lights: ON" : "Lights: OFF";
@@ -291,6 +371,10 @@ namespace StarCitizenTelemetry
                     if (s.QuantumRemainingKm.HasValue) parts.Add($"{s.QuantumRemainingKm.Value:N0} km");
                     if (s.QuantumEtaSeconds.HasValue) parts.Add($"ETA {s.QuantumEtaSeconds.Value:F0}s");
                     TxtQuantumDetails.Text = parts.Count > 0 ? string.Join(" · ", parts) : "Spooling quantum drive...";
+                    BarQtSpool.Value = s.QuantumSpoolPct;
+                    TxtQtSpoolPct.Text = $"{s.QuantumSpoolPct:F0}%";
+                    BarQtCalib.Value = s.QuantumCalibrationPct;
+                    TxtQtCalibPct.Text = $"{s.QuantumCalibrationPct:F0}%";
                 }
                 else
                 {
@@ -305,33 +389,319 @@ namespace StarCitizenTelemetry
                 TxtMasterMode.Foreground = GrayBrush;
                 BdrMasterMode.BorderBrush = GrayBrush;
                 TxtSpeed.Text = "— m/s"; TxtAltitude.Text = "— m"; TxtHeading.Text = "—°"; TxtGForce.Text = "— G";
+                TxtFlightInstrumentsExtra.Text = "VSI: — m/s · Atmo: — kg/m³ · Peak G: — · Boost Out: —%";
                 BarHydrogen.Value = 0; TxtHydrogenPct.Text = "—";
                 BarQuantum.Value = 0; TxtQuantumPct.Text = "—";
                 BarShields.Value = 0; TxtShieldsPct.Text = "—";
+                TxtShieldFaces.Visibility = Visibility.Collapsed;
                 BarHull.Value = 0; TxtHullPct.Text = "—";
                 SetPowerIndicator(IndPwr, TxtIndPwr, false);
                 SetPowerIndicator(IndEng, TxtIndEng, false);
                 SetPowerIndicator(IndShld, TxtIndShld, false);
+                SetPowerIndicator(IndEmit, TxtIndEmit, false);
                 SetPowerIndicator(IndWpn, TxtIndWpn, false);
                 SetPowerIndicator(IndCool, TxtIndCool, false);
+                SetPowerIndicator(IndLife, TxtIndLife, false);
+                SetPowerIndicator(IndGrav, TxtIndGrav, false);
+                SetPowerIndicator(IndSens, TxtIndSens, false);
+                BdrVtolState.Visibility = Visibility.Collapsed;
+                BdrTransformState.Visibility = Visibility.Collapsed;
                 BdrQuantum.Visibility = Visibility.Collapsed;
             }
 
-            // Weapons & Countermeasures
+            // Turret NVG
+            if (s.HasTurret)
+            {
+                BdrTurretNvg.Visibility = Visibility.Visible;
+                TxtTurretNvg.Text = s.TurretLightAmplification ? "Turret NVG: ON" : "Turret NVG: OFF";
+                TxtTurretNvg.Foreground = s.TurretLightAmplification ? GreenBrush : GrayBrush;
+            }
+            else
+            {
+                BdrTurretNvg.Visibility = Visibility.Collapsed;
+            }
+
+            // Weapons & Countermeasures (Flight Deck + Systems Tab)
             if (s.HasWeapons)
             {
-                TxtWeaponsPreset.Text = !string.IsNullOrWhiteSpace(s.WeaponPresetName) ? s.WeaponPresetName : "Active";
+                var presetText = !string.IsNullOrWhiteSpace(s.WeaponPresetName)
+                    ? $"{s.WeaponPresetName} (#{s.WeaponPresetIndex + 1})"
+                    : $"Preset #{s.WeaponPresetIndex + 1}";
+                TxtWeaponsPreset.Text = presetText;
+                TxtWeaponsPresetDetail.Text = $"{presetText} · {s.WeaponsReadyCount}/{s.WeaponsTotalCount} Ready";
                 TxtWeaponsReady.Text = $"{s.WeaponsReadyCount} / {s.WeaponsTotalCount} Weapons Ready";
                 TxtDecoys.Text = s.DecoyCount.HasValue ? $"DECOY: {s.DecoyCount.Value}" : "DECOY: —";
                 TxtNoise.Text = s.NoiseCount.HasValue ? $"NOISE: {s.NoiseCount.Value}" : "NOISE: —";
+
+                if (s.WeaponsSettings != null)
+                {
+                    var ws = s.WeaponsSettings;
+                    LstWeaponSettings.ItemsSource = new List<StatusChipRow>
+                    {
+                        BuildBoolChip("GIMBAL LOCK", ws.GimbalsLocked),
+                        BuildBoolChip("STAGGER", ws.StaggeredFire),
+                        BuildBoolChip("LAG PIP", ws.UseLagPips),
+                        BuildBoolChip("SINGLE PIP", ws.UseSinglePips),
+                        BuildBoolChip("FADE PIP", ws.UseFadingPips),
+                        BuildBoolChip("PRECISION", ws.PrecisionLines),
+                        BuildBoolChip("MAG UI", ws.MagnifiedUi),
+                        BuildBoolChip("FALLBACK CONV", ws.FallbackConvergenceDistance)
+                    };
+                }
+                else
+                {
+                    LstWeaponSettings.ItemsSource = null;
+                }
+
+                if (s.WeaponsList != null && s.WeaponsList.Count > 0)
+                {
+                    TxtWeaponsEmpty.Visibility = Visibility.Collapsed;
+                    LstWeapons.ItemsSource = s.WeaponsList.Select(w => new WeaponItemRow
+                    {
+                        Name = string.IsNullOrWhiteSpace(w.Name) ? "Weapon" : w.Name,
+                        StateTag = !w.IsPowered ? "OFF" : (w.ReadyToFire ? (w.ContainedInPreset ? "READY · GRP" : "READY") : "SAFE"),
+                        StatusBrush = !w.IsPowered ? GrayBrush : (w.ReadyToFire ? GreenBrush : AmberBrush)
+                    }).ToList();
+                }
+                else
+                {
+                    TxtWeaponsEmpty.Visibility = Visibility.Visible;
+                    LstWeapons.ItemsSource = null;
+                }
             }
             else
             {
                 TxtWeaponsPreset.Text = "Standby";
+                TxtWeaponsPresetDetail.Text = "Standby";
                 TxtWeaponsReady.Text = "No weapon controls";
                 TxtDecoys.Text = "DECOY: —";
                 TxtNoise.Text = "NOISE: —";
+                LstWeaponSettings.ItemsSource = null;
+                TxtWeaponsEmpty.Visibility = Visibility.Visible;
+                LstWeapons.ItemsSource = null;
             }
+
+            // Tab 2: Cockpit Annunciators + Hero Alert Badge
+            ApplyAnnunciators(s.Annunciators);
+
+            // Tab 2: IFCS & Flight Settings (19 flags)
+            ApplyFlightSettings(s.FlightSettings);
+
+            // Tab 2: Force Feedback & Haptics
+            if (s.ForceFeedback != null)
+            {
+                var ffb = s.ForceFeedback;
+                TxtFfbStallWarning.Visibility = ffb.StickShaker > 0.05f ? Visibility.Visible : Visibility.Collapsed;
+                TxtFfbSummary.Text =
+                    $"Gunfire Recoil: {ffb.Gunfire * 100f:F0}% · Stick Shaker: {ffb.StickShaker * 100f:F0}%\n" +
+                    $"Angular (Res/Damp) — Pitch {ffb.PitchResistance:F2}/{ffb.PitchDamping:F2} · Roll {ffb.RollResistance:F2}/{ffb.RollDamping:F2} · Yaw {ffb.YawResistance:F2}/{ffb.YawDamping:F2}\n" +
+                    $"Linear (Res/Damp) — Lat {ffb.LateralResistance:F2}/{ffb.LateralDamping:F2} · Long {ffb.LongitudinalResistance:F2}/{ffb.LongitudinalDamping:F2} · Vert {ffb.VerticalResistance:F2}/{ffb.VerticalDamping:F2}";
+            }
+            else
+            {
+                TxtFfbStallWarning.Visibility = Visibility.Collapsed;
+                TxtFfbSummary.Text = "No force feedback frame received yet.";
+            }
+
+            // Tab 2: Live Discrete Events Feed
+            if (s.RecentEvents != null && s.RecentEvents.Count > 0)
+            {
+                TxtLiveEventsEmpty.Visibility = Visibility.Collapsed;
+                LstLiveEvents.ItemsSource = s.RecentEvents.Select(ev => new LiveEventRow
+                {
+                    TimeText = ev.TimestampUtc.ToLocalTime().ToString("HH:mm:ss"),
+                    TagText = ev.EventType,
+                    Description = ev.Description,
+                    TagBrush = (ev.EventType == "DEAD" || ev.EventType == "DOWNED") ? RedBrush
+                        : (ev.EventType == "SEAT IN" || ev.EventType == "SPAWN" || ev.EventType == "RESPAWN") ? GreenBrush
+                        : CyanBrush
+                }).ToList();
+            }
+            else
+            {
+                TxtLiveEventsEmpty.Visibility = Visibility.Visible;
+                LstLiveEvents.ItemsSource = null;
+            }
+
+            // Tab 3: Detailed Performance & Network
+            ApplyPerformanceDebug(s);
+        }
+
+        private void ApplyAnnunciators(VehicleAnnunciatorSnapshot ann)
+        {
+            if (ann == null)
+            {
+                TxtAnnunciatorSummary.Text = "No vehicle data";
+                BdrHeroAlert.Visibility = Visibility.Collapsed;
+                SetAnnunciatorTile(AnnPwr, TxtAnnPwr, SubAnnPwr, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnWpn, TxtAnnWpn, SubAnnWpn, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnThr, TxtAnnThr, SubAnnThr, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnShld, TxtAnnShld, SubAnnShld, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnCool, TxtAnnCool, SubAnnCool, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnQdrv, TxtAnnQdrv, SubAnnQdrv, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnRadr, TxtAnnRadr, SubAnnRadr, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnProx, TxtAnnProx, SubAnnProx, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnHit, TxtAnnHit, SubAnnHit, AnnunciatorLevel.Unspecified);
+                SetAnnunciatorTile(AnnMisl, TxtAnnMisl, SubAnnMisl, AnnunciatorLevel.Unspecified);
+                return;
+            }
+
+            SetAnnunciatorTile(AnnPwr, TxtAnnPwr, SubAnnPwr, ann.Pwr);
+            SetAnnunciatorTile(AnnWpn, TxtAnnWpn, SubAnnWpn, ann.Wpn);
+            SetAnnunciatorTile(AnnThr, TxtAnnThr, SubAnnThr, ann.Thr);
+            SetAnnunciatorTile(AnnShld, TxtAnnShld, SubAnnShld, ann.Shld);
+            SetAnnunciatorTile(AnnCool, TxtAnnCool, SubAnnCool, ann.Cool);
+            SetAnnunciatorTile(AnnQdrv, TxtAnnQdrv, SubAnnQdrv, ann.Qdrv);
+            SetAnnunciatorTile(AnnRadr, TxtAnnRadr, SubAnnRadr, ann.Radr);
+            SetAnnunciatorTile(AnnProx, TxtAnnProx, SubAnnProx, ann.Prox);
+            SetAnnunciatorTile(AnnHit, TxtAnnHit, SubAnnHit, ann.Hit);
+            SetAnnunciatorTile(AnnMisl, TxtAnnMisl, SubAnnMisl, ann.Misl);
+
+            var alerts = new List<string>();
+            void CheckAlert(string name, AnnunciatorLevel lvl)
+            {
+                if (lvl == AnnunciatorLevel.MajorFlashing || lvl == AnnunciatorLevel.MajorOn)
+                    alerts.Add(name);
+            }
+            CheckAlert("MISSILE", ann.Misl);
+            CheckAlert("HIT", ann.Hit);
+            CheckAlert("PROX", ann.Prox);
+            CheckAlert("SHLD", ann.Shld);
+            CheckAlert("PWR", ann.Pwr);
+            CheckAlert("THR", ann.Thr);
+            CheckAlert("COOL", ann.Cool);
+            CheckAlert("WPN", ann.Wpn);
+            CheckAlert("QDRV", ann.Qdrv);
+            CheckAlert("RADR", ann.Radr);
+
+            if (alerts.Count > 0)
+            {
+                TxtAnnunciatorSummary.Text = $"MAJOR ALERT: {string.Join(", ", alerts)}";
+                TxtAnnunciatorSummary.Foreground = RedBrush;
+                BdrHeroAlert.Visibility = Visibility.Visible;
+                TxtHeroAlert.Text = "ALERT: " + string.Join(" · ", alerts.Take(3));
+            }
+            else
+            {
+                TxtAnnunciatorSummary.Text = "All systems nominal";
+                TxtAnnunciatorSummary.Foreground = GreenBrush;
+                BdrHeroAlert.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private static void SetAnnunciatorTile(Border border, TextBlock title, TextBlock sub, AnnunciatorLevel level)
+        {
+            switch (level)
+            {
+                case AnnunciatorLevel.Nominal:
+                    border.Background = IndOnBg; border.BorderBrush = IndOnBorder;
+                    title.Foreground = GreenBrush; sub.Foreground = GreenBrush; sub.Text = "NOMINAL";
+                    break;
+                case AnnunciatorLevel.MinorOn:
+                case AnnunciatorLevel.MinorFlashing:
+                    border.Background = IndWarnBg; border.BorderBrush = IndWarnBorder;
+                    title.Foreground = AmberBrush; sub.Foreground = AmberBrush;
+                    sub.Text = level == AnnunciatorLevel.MinorFlashing ? "WARN !" : "MINOR";
+                    break;
+                case AnnunciatorLevel.MajorOn:
+                case AnnunciatorLevel.MajorFlashing:
+                    border.Background = IndCritBg; border.BorderBrush = IndCritBorder;
+                    title.Foreground = RedBrush; sub.Foreground = RedBrush;
+                    sub.Text = level == AnnunciatorLevel.MajorFlashing ? "CRIT !!" : "MAJOR";
+                    break;
+                case AnnunciatorLevel.Off:
+                    border.Background = IndOffBg; border.BorderBrush = IndOffBorder;
+                    title.Foreground = GrayBrush; sub.Foreground = GrayBrush; sub.Text = "OFF";
+                    break;
+                default:
+                    border.Background = IndOffBg; border.BorderBrush = IndOffBorder;
+                    title.Foreground = GrayBrush; sub.Foreground = GrayBrush; sub.Text = "—";
+                    break;
+            }
+        }
+
+        private void ApplyFlightSettings(VehicleFlightSettingsSnapshot fs)
+        {
+            if (fs == null)
+            {
+                TxtIfcsEmpty.Visibility = Visibility.Visible;
+                LstIfcsChips.ItemsSource = null;
+                return;
+            }
+
+            TxtIfcsEmpty.Visibility = Visibility.Collapsed;
+            LstIfcsChips.ItemsSource = new List<StatusChipRow>
+            {
+                BuildAvailChip(fs.IfcsCoupled != null && fs.IfcsCoupled.Active ? "COUPLED" : "DECOUPLED", fs.IfcsCoupled),
+                BuildAvailChip("IFCS CORE", fs.IfcsCore),
+                BuildAvailChip("CRUISE", fs.IfcsCruiseMode),
+                BuildAvailChip("SPD LIMITER", fs.IfcsSpeedLimiter),
+                BuildAvailChip("G-SAFE", fs.IfcsGSafe),
+                BuildAvailChip("ESP", fs.IfcsEsp),
+                BuildAvailChip("STABILITY", fs.IfcsStability),
+                BuildAvailChip("GRAV COMP", fs.IfcsGravityComp),
+                BuildAvailChip("WIND COMP", fs.IfcsWindComp),
+                BuildAvailChip("PROX ASSIST", fs.IfcsProximityAssist),
+                BuildAvailChip("PROX LAND", fs.IfcsProximityAssistLanding),
+                BuildAvailChip("CMD BEHAV", fs.IfcsCommandBehaviour),
+                BuildBoolChip("NIGHT VISION", fs.FlightLightAmplification),
+                BuildBoolChip("SPACEBRK BOOST", fs.SpacebrakeEnablesBoost),
+                BuildBoolChip("G-SAFE OFF BOOST", fs.GSafeDisabledByBoost),
+                BuildBoolChip("ADV HUD SCM", fs.AdvancedHudScm),
+                BuildBoolChip("ADV HUD NAV", fs.AdvancedHudNav),
+                BuildBoolChip("HUD LABELS", fs.AdvancedHudLabels),
+                BuildBoolChip("COURSE PRED", fs.CoursePrediction)
+            };
+        }
+
+        private static StatusChipRow BuildAvailChip(string label, AvailabilitySnapshot a)
+        {
+            if (a == null || !a.Enabled)
+                return new StatusChipRow { Label = label + " (N/A)", BgBrush = IndOffBg, BorderBrush = IndOffBorder, TextBrush = GrayBrush };
+            return a.Active
+                ? new StatusChipRow { Label = label, BgBrush = ActionActiveBg, BorderBrush = ActionActiveBorder, TextBrush = CyanBrush }
+                : new StatusChipRow { Label = label, BgBrush = IndOffBg, BorderBrush = IndOffBorder, TextBrush = GrayBrush };
+        }
+
+        private static StatusChipRow BuildBoolChip(string label, bool active)
+        {
+            return active
+                ? new StatusChipRow { Label = label, BgBrush = IndOnBg, BorderBrush = IndOnBorder, TextBrush = GreenBrush }
+                : new StatusChipRow { Label = label, BgBrush = IndOffBg, BorderBrush = IndOffBorder, TextBrush = GrayBrush };
+        }
+
+        private void ApplyPerformanceDebug(TelemetrySnapshot s)
+        {
+            TxtDbgClientFps.Text = s.ClientFps.HasValue ? $"{s.ClientFps.Value:F1}" : "—";
+            TxtDbgFrameTime.Text = s.FrameTimeMs.HasValue ? $"{s.FrameTimeMs.Value:F1} ms" : "— ms";
+            TxtDbgMainThread.Text = s.MainThreadMs.HasValue ? $"{s.MainThreadMs.Value:F1} ms" : "— ms";
+            TxtDbgRenderThread.Text = s.RenderThreadMs.HasValue ? $"{s.RenderThreadMs.Value:F1} ms" : "— ms";
+            TxtDbgGpuMs.Text = s.GpuMs.HasValue ? $"{s.GpuMs.Value:F1} ms" : "— ms";
+            TxtDbgVram.Text = (s.VramUsedMb.HasValue && s.VramBudgetMb.HasValue)
+                ? $"{s.VramUsedMb.Value / 1024.0:F1} / {s.VramBudgetMb.Value / 1024.0:F1} GB"
+                : "—";
+
+            TxtDbgServerFps.Text = s.ServerFps.HasValue ? $"{s.ServerFps.Value:F1}" : "—";
+            TxtDbgServerHitches.Text = s.ServerHitchCount.HasValue ? s.ServerHitchCount.Value.ToString("N0") : "—";
+            TxtDbgServerMin.Text = s.ServerMinFrameTimeMs.HasValue ? $"{s.ServerMinFrameTimeMs.Value:F1} ms" : "— ms";
+            TxtDbgServerMax.Text = s.ServerMaxFrameTimeMs.HasValue ? $"{s.ServerMaxFrameTimeMs.Value:F1} ms" : "— ms";
+
+            var shard = !string.IsNullOrWhiteSpace(s.ShardName) ? s.ShardName : "—";
+            var shardId = !string.IsNullOrWhiteSpace(s.ShardId) && s.ShardId != s.ShardName ? $" ({s.ShardId})" : string.Empty;
+            var mode = !string.IsNullOrWhiteSpace(s.GameMode) ? s.GameMode : "—";
+            var menu = s.MenuOpen ? " · Menu Open" : string.Empty;
+            TxtDbgShardInfo.Text = $"Shard: {shard}{shardId} · Mode: {mode}{menu}";
+
+            var uClock = s.UniverseTimeUnixMs.HasValue
+                ? DateTimeOffset.FromUnixTimeMilliseconds(s.UniverseTimeUnixMs.Value).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")
+                : "—";
+            TxtDbgClocks.Text = $"Universe Clock: {uClock} · Frame Seq: #{s.Sequence:N0}";
+
+            TxtDbgPing.Text = s.PingMs.HasValue ? $"{s.PingMs.Value:F0} ms" : "— ms";
+            TxtDbgPacketLoss.Text = s.PacketLossPercent.HasValue ? $"{s.PacketLossPercent.Value:F1}%" : "— %";
+            TxtDbgPacketLoss.Foreground = (s.PacketLossPercent ?? 0f) > 1f ? RedBrush : GreenBrush;
+            TxtDbgBwIn.Text = s.BitsPerSecondIn.HasValue ? $"{s.BitsPerSecondIn.Value / 1000.0:F0} kbps" : "— kbps";
+            TxtDbgBwOut.Text = s.BitsPerSecondOut.HasValue ? $"{s.BitsPerSecondOut.Value / 1000.0:F0} kbps" : "— kbps";
         }
 
         private static void SetPowerIndicator(Border border, TextBlock label, bool isOn)
@@ -556,6 +926,29 @@ namespace StarCitizenTelemetry
             public string Name { get; set; }
             public string StatusText { get; set; }
             public Brush StatusBrush { get; set; }
+        }
+
+        private class StatusChipRow
+        {
+            public string Label { get; set; }
+            public Brush BgBrush { get; set; }
+            public Brush BorderBrush { get; set; }
+            public Brush TextBrush { get; set; }
+        }
+
+        private class WeaponItemRow
+        {
+            public string Name { get; set; }
+            public string StateTag { get; set; }
+            public Brush StatusBrush { get; set; }
+        }
+
+        private class LiveEventRow
+        {
+            public string TimeText { get; set; }
+            public string TagText { get; set; }
+            public string Description { get; set; }
+            public Brush TagBrush { get; set; }
         }
     }
 }

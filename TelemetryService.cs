@@ -33,6 +33,10 @@ namespace StarCitizenTelemetry
         private uint _lastContractRevision;
         private ContractDetails _cachedContractDetails;
 
+        // Rolling recent discrete game events
+        private readonly List<TelemetryEventEntry> _recentEvents = new List<TelemetryEventEntry>();
+        private const int MaxRecentEvents = 15;
+
         // Active flight session accumulator
         private SessionAccumulator _activeSession;
 
@@ -400,7 +404,10 @@ namespace StarCitizenTelemetry
             var snap = new TelemetrySnapshot
             {
                 TimestampUtc = DateTime.UtcNow,
-                Sequence = frame.Header?.Sequence ?? 0
+                Sequence = frame.Header?.Sequence ?? 0,
+                GameTimeUnixMs = frame.Header != null && frame.Header.GameTimeUnixMs > 0
+                    ? frame.Header.GameTimeUnixMs
+                    : (long?)null
             };
 
             // Game frame
@@ -414,10 +421,32 @@ namespace StarCitizenTelemetry
                 {
                     var dbg = frame.Game.Debug;
                     snap.ClientFps = dbg.Fps;
-                    if (dbg.Server != null) snap.ServerFps = dbg.Server.Fps;
-                    if (dbg.Network != null) snap.PingMs = dbg.Network.PingMs;
+                    snap.FrameTimeMs = dbg.FrameTimeMs;
+                    snap.MainThreadMs = dbg.MainThreadMs;
+                    snap.RenderThreadMs = dbg.RenderThreadMs;
+                    if (dbg.HasGpuMs) snap.GpuMs = dbg.GpuMs;
+                    if (dbg.UniverseTimeUnixMs > 0) snap.UniverseTimeUnixMs = dbg.UniverseTimeUnixMs;
+
+                    if (dbg.Server != null)
+                    {
+                        snap.ServerFps = dbg.Server.Fps;
+                        snap.ServerMinFrameTimeMs = dbg.Server.MinFrameTimeMs;
+                        snap.ServerMaxFrameTimeMs = dbg.Server.MaxFrameTimeMs;
+                        snap.ServerHitchCount = dbg.Server.HitchCount;
+                    }
+
+                    if (dbg.Network != null)
+                    {
+                        snap.PingMs = dbg.Network.PingMs;
+                        snap.PacketLossPercent = dbg.Network.PacketLossPercent;
+                        snap.BitsPerSecondIn = dbg.Network.BitsPerSecondIn;
+                        snap.BitsPerSecondOut = dbg.Network.BitsPerSecondOut;
+                    }
+
+                    if (dbg.HasShardId) snap.ShardId = dbg.ShardId;
                     if (dbg.HasShardName) snap.ShardName = dbg.ShardName;
                     else if (dbg.HasShardId) snap.ShardName = dbg.ShardId;
+
                     if (dbg.Vram != null)
                     {
                         snap.VramUsedMb = dbg.Vram.UsedMb;
@@ -438,6 +467,7 @@ namespace StarCitizenTelemetry
                     snap.UecBalance = st.UecBalance;
                     snap.Locomotion = FormatLocomotion(st.Locomotion);
                     snap.CrewRole = FormatCrewRole(st.CrewRole);
+                    snap.SeatName = st.SeatName ?? string.Empty;
                     snap.OperatorMode = st.HasOperatorMode ? FormatOperatorMode(st.OperatorMode) : string.Empty;
                     snap.CrimeStat = st.CrimeStat;
 
@@ -473,11 +503,15 @@ namespace StarCitizenTelemetry
 
                         if (_cachedContractDetails != null)
                         {
+                            snap.TrackedContractId = _cachedContractDetails.ContractId ?? string.Empty;
                             snap.TrackedContractTitle = _cachedContractDetails.Title ?? string.Empty;
                             snap.TrackedContractGiver = _cachedContractDetails.GiverName ?? string.Empty;
                             snap.TrackedContractObjective = _cachedContractDetails.CurrentObjective?.Text ?? string.Empty;
                             snap.TrackedContractCompleted = _cachedContractDetails.ObjectivesCompleted;
                             snap.TrackedContractTotal = _cachedContractDetails.ObjectivesTotal;
+                            snap.TrackedContractEndsAtUnixMs = _cachedContractDetails.HasEndsAtUnixMs
+                                ? _cachedContractDetails.EndsAtUnixMs
+                                : (long?)null;
                         }
                     }
                     else
@@ -496,11 +530,15 @@ namespace StarCitizenTelemetry
                     snap.ThirstPct = GaugeToPercent(v.Thirst);
                     snap.BodyTempC = v.BodyTemperature?.Current ?? 37.0f;
                     snap.HeartRate = v.HeartRate;
+                    snap.GravityG = v.Gravity;
+                    snap.PressureAtm = v.Pressure;
+                    snap.IntoxicationLevel = v.IntoxicationLevel;
                 }
 
                 if (frame.Actor.Environment != null)
                 {
                     snap.ExternalTempC = frame.Actor.Environment.ExternalTemperature;
+                    snap.AmbientRadiationRate = frame.Actor.Environment.AmbientRadiationRate;
                     snap.BreathableAtmosphere = frame.Actor.Environment.BreathableAtmosphere;
                 }
             }
@@ -511,18 +549,46 @@ namespace StarCitizenTelemetry
                 var vs = frame.Vehicle.State;
                 snap.HasVehicle = true;
                 snap.VehicleName = string.IsNullOrWhiteSpace(vs.Name) ? vs.ClassName : vs.Name;
+                snap.VehicleClassName = vs.ClassName ?? string.Empty;
                 snap.VehicleManufacturer = vs.Manufacturer ?? string.Empty;
                 snap.VehicleType = FormatVehicleType(vs.Type);
                 snap.LightsEnabled = vs.LightsEnabled;
 
                 if (vs.HasHealth) snap.HullHealthPct = ClampPercent(vs.Health * 100f);
-                if (vs.Shields != null) snap.ShieldLevelPct = ClampPercent(vs.Shields.Level * 100f);
-                if (vs.MasterMode != null) snap.MasterMode = FormatMasterMode(vs.MasterMode.Mode);
+
+                if (vs.Shields != null)
+                {
+                    snap.ShieldLevelPct = ClampPercent(vs.Shields.Level * 100f);
+                    snap.ShieldFacesPct = vs.Shields.Faces.Select(f => ClampPercent(f * 100f)).ToList();
+                }
+
+                if (vs.MasterMode != null)
+                {
+                    snap.MasterMode = FormatMasterMode(vs.MasterMode.Mode);
+                    snap.MasterModeSpooled = vs.MasterMode.Spooled;
+                }
 
                 if (vs.Doors != null)
                 {
                     snap.DoorsOpenState = vs.Doors.OpenState == VehicleDoorState.Types.DoorOpenState.Opened ? "Open" : "Closed";
                     snap.DoorsLockState = vs.Doors.LockState == VehicleDoorState.Types.DoorLockState.Locked ? "Locked" : "Unlocked";
+                }
+
+                if (vs.Annunciators != null)
+                {
+                    snap.Annunciators = new VehicleAnnunciatorSnapshot
+                    {
+                        Pwr = MapAnnunciator(vs.Annunciators.Pwr),
+                        Wpn = MapAnnunciator(vs.Annunciators.Wpn),
+                        Thr = MapAnnunciator(vs.Annunciators.Thr),
+                        Shld = MapAnnunciator(vs.Annunciators.Shld),
+                        Cool = MapAnnunciator(vs.Annunciators.Cool),
+                        Qdrv = MapAnnunciator(vs.Annunciators.Qdrv),
+                        Radr = MapAnnunciator(vs.Annunciators.Radr),
+                        Prox = MapAnnunciator(vs.Annunciators.Prox),
+                        Hit = MapAnnunciator(vs.Annunciators.Hit),
+                        Misl = MapAnnunciator(vs.Annunciators.Misl)
+                    };
                 }
 
                 if (vs.Flight != null)
@@ -532,12 +598,42 @@ namespace StarCitizenTelemetry
                         snap.IsLanded = vs.Flight.State.IsLanded;
                         if (vs.Flight.State.HasGear) snap.LandingGearState = FormatDeployment(vs.Flight.State.Gear);
                         if (vs.Flight.State.HasVtol) snap.VtolState = FormatDeployment(vs.Flight.State.Vtol);
+                        if (vs.Flight.State.HasTransformation) snap.TransformationState = FormatDeployment(vs.Flight.State.Transformation);
+                    }
+
+                    if (vs.Flight.Settings != null)
+                    {
+                        var fs = vs.Flight.Settings;
+                        snap.FlightSettings = new VehicleFlightSettingsSnapshot
+                        {
+                            IfcsCoupled = MapAvailability(fs.IfcsCoupled),
+                            IfcsEsp = MapAvailability(fs.IfcsEsp),
+                            IfcsGravityComp = MapAvailability(fs.IfcsGravityCompensation),
+                            IfcsGSafe = MapAvailability(fs.IfcsGSafe),
+                            IfcsCruiseMode = MapAvailability(fs.IfcsCruiseMode),
+                            SpacebrakeEnablesBoost = fs.IfcsSpacebreakEnablesBoost,
+                            IfcsSpeedLimiter = MapAvailability(fs.IfcsSpeedLimiter),
+                            IfcsProximityAssist = MapAvailability(fs.IfcsProximityAssist),
+                            IfcsProximityAssistLanding = MapAvailability(fs.IfcsProximityAssistLanding),
+                            IfcsStability = MapAvailability(fs.IfcsStability),
+                            IfcsCore = MapAvailability(fs.IfcsCore),
+                            AdvancedHudScm = fs.AdvancedHudEnabledScm,
+                            AdvancedHudNav = fs.AdvancedHudEnabledNav,
+                            AdvancedHudLabels = fs.AdvancedHudLabels,
+                            CoursePrediction = fs.CoursePrediction,
+                            IfcsWindComp = MapAvailability(fs.IfcsWindCompensation),
+                            GSafeDisabledByBoost = fs.IfcsGSafeDisabledByBoost,
+                            IfcsCommandBehaviour = MapAvailability(fs.IfcsCommandBehaviour),
+                            FlightLightAmplification = fs.FlightLightAmplification
+                        };
                     }
 
                     if (vs.Flight.Instruments != null)
                     {
                         var inst = vs.Flight.Instruments;
                         snap.SpeedMs = inst.Speed;
+                        snap.VerticalSpeedMs = inst.VerticalSpeedIndicator;
+                        snap.AtmosphericDensity = inst.AtmosphericDensity;
                         snap.HeadingDeg = inst.Heading;
                         if (inst.HasAltitude) snap.AltitudeM = inst.Altitude;
                         snap.RadarAltitudeM = inst.RadarAltitude;
@@ -551,7 +647,9 @@ namespace StarCitizenTelemetry
                         if (inst.Boost != null)
                         {
                             snap.BoostEngaged = inst.Boost.Engaged;
+                            snap.BoostOutputPct = ClampPercent(inst.Boost.Output * 100f);
                             snap.BoostReservesPct = ClampPercent(inst.Boost.Reserves * 100f);
+                            snap.BoostCritical = inst.Boost.Critical;
                         }
                     }
                 }
@@ -563,12 +661,18 @@ namespace StarCitizenTelemetry
                     snap.EnginesOn = vs.Power.Engines;
                     snap.WeaponsPowerOn = vs.Power.Weapons;
                     snap.ShieldsPowerOn = vs.Power.ShieldGenerators;
+                    snap.ShieldEmittersOn = vs.Power.ShieldEmitters;
                     snap.CoolersOn = vs.Power.Coolers;
+                    snap.LifeSupportOn = vs.Power.LifeSupport;
+                    snap.GravityGeneratorsOn = vs.Power.GravityGenerators;
+                    snap.SensorsOn = vs.Power.Sensors;
                 }
 
                 if (vs.QuantumTravel != null)
                 {
                     snap.QuantumState = FormatQuantumState(vs.QuantumTravel.State);
+                    snap.QuantumSpoolPct = ClampPercent(vs.QuantumTravel.SpoolRatio * 100f);
+                    snap.QuantumCalibrationPct = ClampPercent(vs.QuantumTravel.CalibrationRatio * 100f);
                     if (vs.QuantumTravel.Destination != null)
                     {
                         snap.QuantumDestination = string.IsNullOrWhiteSpace(vs.QuantumTravel.Destination.DisplayName)
@@ -584,9 +688,34 @@ namespace StarCitizenTelemetry
             if (frame.Weapons != null)
             {
                 snap.HasWeapons = true;
+                snap.WeaponPresetIndex = frame.Weapons.PresetIndex;
                 snap.WeaponPresetName = frame.Weapons.PresetName ?? string.Empty;
                 snap.WeaponsTotalCount = frame.Weapons.Weapons.Count;
                 snap.WeaponsReadyCount = frame.Weapons.Weapons.Count(w => w.ReadyToFire);
+                snap.WeaponsList = frame.Weapons.Weapons.Select(w => new WeaponItemSnapshot
+                {
+                    Name = w.Name ?? string.Empty,
+                    IsPowered = w.IsPowered,
+                    ReadyToFire = w.ReadyToFire,
+                    ContainedInPreset = w.ContainedInPreset
+                }).ToList();
+
+                if (frame.Weapons.Settings != null)
+                {
+                    var ws = frame.Weapons.Settings;
+                    snap.WeaponsSettings = new WeaponsSettingsSnapshot
+                    {
+                        FallbackConvergenceDistance = ws.FallbackConvergenceDistance,
+                        MagnifiedUi = ws.MagnifiedUi,
+                        PrecisionLines = ws.PrecisionLines,
+                        StaggeredFire = ws.StaggeredFire,
+                        UseLagPips = ws.UseLagPips,
+                        UseSinglePips = ws.UseSinglePips,
+                        UseFadingPips = ws.UseFadingPips,
+                        GimbalsLocked = ws.GimbalsLocked
+                    };
+                }
+
                 foreach (var cm in frame.Weapons.Countermeasures)
                 {
                     if (cm.Type == Countermeasures.Types.CountermeasureType.Decoy)
@@ -596,11 +725,59 @@ namespace StarCitizenTelemetry
                 }
             }
 
-            // Update session accumulator
+            // Turret frame
+            if (frame.Turret != null)
+            {
+                snap.HasTurret = true;
+                snap.TurretLightAmplification = frame.Turret.LightAmplification;
+            }
+
+            // Force feedback frame
+            if (frame.ForceFeedback != null)
+            {
+                var ffb = frame.ForceFeedback;
+                snap.ForceFeedback = new ForceFeedbackSnapshot
+                {
+                    PitchResistance = ffb.Angular?.X?.Resistance ?? 0f,
+                    PitchDamping = ffb.Angular?.X?.Damping ?? 0f,
+                    RollResistance = ffb.Angular?.Y?.Resistance ?? 0f,
+                    RollDamping = ffb.Angular?.Y?.Damping ?? 0f,
+                    YawResistance = ffb.Angular?.Z?.Resistance ?? 0f,
+                    YawDamping = ffb.Angular?.Z?.Damping ?? 0f,
+                    LateralResistance = ffb.Linear?.X?.Resistance ?? 0f,
+                    LateralDamping = ffb.Linear?.X?.Damping ?? 0f,
+                    LongitudinalResistance = ffb.Linear?.Y?.Resistance ?? 0f,
+                    LongitudinalDamping = ffb.Linear?.Y?.Damping ?? 0f,
+                    VerticalResistance = ffb.Linear?.Z?.Resistance ?? 0f,
+                    VerticalDamping = ffb.Linear?.Z?.Damping ?? 0f,
+                    Gunfire = ffb.Gunfire,
+                    StickShaker = ffb.StickShaker
+                };
+            }
+
+            // Update session accumulator & live event feed
             FlightSessionRecord checkpointToEmit = null;
             FlightSessionRecord completedToEmit = null;
             lock (_syncLock)
             {
+                if (frame.Events != null && frame.Events.Events.Count > 0)
+                {
+                    foreach (var ev in frame.Events.Events)
+                    {
+                        if (ev.Type == GameEvent.Types.GameEventType.Unspecified) continue;
+                        _recentEvents.Insert(0, new TelemetryEventEntry
+                        {
+                            TimestampUtc = snap.TimestampUtc,
+                            EventType = FormatEventType(ev.Type),
+                            Description = BuildEventDescription(ev.Type, snap)
+                        });
+                    }
+                    if (_recentEvents.Count > MaxRecentEvents)
+                    {
+                        _recentEvents.RemoveRange(MaxRecentEvents, _recentEvents.Count - MaxRecentEvents);
+                    }
+                }
+                snap.RecentEvents = new List<TelemetryEventEntry>(_recentEvents);
                 if (frame.Game?.State == Sc.Game.Telemetry.V1.GameState.InGame || snap.HasActor)
                 {
                     if (_activeSession == null)
@@ -756,6 +933,57 @@ namespace StarCitizenTelemetry
                 case QuantumTravelState.Traveling: return "Quantum Travel";
                 case QuantumTravelState.Cooldown: return "Cooldown";
                 default: return string.Empty;
+            }
+        }
+
+        private static AvailabilitySnapshot MapAvailability(Availability a)
+        {
+            if (a == null) return null;
+            return new AvailabilitySnapshot { Enabled = a.Enabled, Active = a.Active };
+        }
+
+        private static AnnunciatorLevel MapAnnunciator(VehicleAnnunciator.Types.AnnunciatorState state)
+        {
+            switch (state)
+            {
+                case VehicleAnnunciator.Types.AnnunciatorState.Nominal: return AnnunciatorLevel.Nominal;
+                case VehicleAnnunciator.Types.AnnunciatorState.Off: return AnnunciatorLevel.Off;
+                case VehicleAnnunciator.Types.AnnunciatorState.MinorFlashing: return AnnunciatorLevel.MinorFlashing;
+                case VehicleAnnunciator.Types.AnnunciatorState.MinorOn: return AnnunciatorLevel.MinorOn;
+                case VehicleAnnunciator.Types.AnnunciatorState.MajorFlashing: return AnnunciatorLevel.MajorFlashing;
+                case VehicleAnnunciator.Types.AnnunciatorState.MajorOn: return AnnunciatorLevel.MajorOn;
+                default: return AnnunciatorLevel.Unspecified;
+            }
+        }
+
+        private static string FormatEventType(GameEvent.Types.GameEventType type)
+        {
+            switch (type)
+            {
+                case GameEvent.Types.GameEventType.ActorSpawn: return "SPAWN";
+                case GameEvent.Types.GameEventType.ActorRespawn: return "RESPAWN";
+                case GameEvent.Types.GameEventType.ActorDead: return "DEAD";
+                case GameEvent.Types.GameEventType.ActorDowned: return "DOWNED";
+                case GameEvent.Types.GameEventType.ActorEnterSeat: return "SEAT IN";
+                case GameEvent.Types.GameEventType.ActorLeaveSeat: return "SEAT OUT";
+                default: return type.ToString();
+            }
+        }
+
+        private static string BuildEventDescription(GameEvent.Types.GameEventType type, TelemetrySnapshot snap)
+        {
+            var loc = !string.IsNullOrWhiteSpace(snap.LocationPath) ? $" @ {snap.LocationPath}" : string.Empty;
+            switch (type)
+            {
+                case GameEvent.Types.GameEventType.ActorSpawn: return "Pilot spawned" + loc;
+                case GameEvent.Types.GameEventType.ActorRespawn: return "Pilot respawned" + loc;
+                case GameEvent.Types.GameEventType.ActorDead: return "Pilot died" + loc;
+                case GameEvent.Types.GameEventType.ActorDowned: return "Pilot incapacitated" + loc;
+                case GameEvent.Types.GameEventType.ActorEnterSeat:
+                    var seat = !string.IsNullOrWhiteSpace(snap.VehicleName) ? snap.VehicleName : snap.SeatName;
+                    return string.IsNullOrWhiteSpace(seat) ? "Entered seat" : $"Entered {seat}";
+                case GameEvent.Types.GameEventType.ActorLeaveSeat: return "Left seat" + loc;
+                default: return type.ToString();
             }
         }
 

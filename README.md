@@ -18,10 +18,11 @@ A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 T
 - **Official Star Citizen SDK 5.0.0 Telemetry API (Local gRPC)**:
   - Connects directly to Star Citizen's built-in local gRPC telemetry server (`127.0.0.1:2942`) with `Bearer` passphrase authentication — no external log scrapers required.
   - Auto-connects on Playnite or game launch with exponential backoff and clean reconnect handling.
-- **Live Flight Deck (Playnite Sidebar View)**:
-  - **Pilot & Character**: Handle, live aUEC balance & session delta, full star-map location hierarchy, jurisdiction, Armistice & CrimeStat badges, locomotion/crew role/operator mode, Health/Oxygen/Hunger/Thirst/Heart Rate/Temp, and tracked contract progress.
-  - **Ship & Flight Instruments**: Vessel name & manufacturer, Master Mode (`NAV` / `SCM` / `STEALTH`), Speed, Altitude & Heading, G-Force, Hydrogen & Quantum fuel, Shields, Hull integrity, Boost reserves, Landing Gear/VTOL/Lights/Doors state, and Quantum Travel ETA/destination.
-  - **Performance Badge**: Live Client FPS, Server FPS, Ping, and Shard name (when debug telemetry is enabled in-game).
+- **4-Tab Glass-Cockpit MFD Flight Deck (100% `sc.game.telemetry.v1` Coverage)**:
+  - **Flight Deck**: Pilot & Bio-Telemetry (handle, aUEC wallet & session delta, star-map location hierarchy, seat name, jurisdiction, Armistice/CrimeStat/Intoxication badges, vitals + gravity/pressure/radiation, tracked contract with deadline countdown), Ship MFD (vessel, Master Mode + spooling state, Speed/Altitude/Heading/G-Force + VSI/Atmo Density/Peak G/Boost Output, Hydrogen & Quantum fuel, Shields with per-face quadrant readout, Hull integrity, all 9 power subsystems, Gear/VTOL/Transformation/Lights/Doors/Boost/Turret NVG, Quantum Travel with Spool & Calibration bars), and Weapons Summary + Quick Ship Actions.
+  - **Systems & Avionics**: Full 10-indicator Cockpit Annunciator Warning Panel (`PWR`, `WPN`, `THR`, `SHLD`, `COOL`, `QDRV`, `RADR`, `PROX`, `HIT`, `MISL` with live Hero Alert banner), all 19 IFCS & Flight Control settings, individual Weapons Loadout list + 8 Fire-Control settings, Force Feedback & Haptics (angular/linear axes, gunfire recoil, stick-shaker stall warning), and a Live Discrete Events Feed.
+  - **Performance & Network**: Client FPS, Frame/Main/Render/GPU timings, VRAM budget, Server FPS/Min/Max frame time & hitches, Shard ID/Name, Universe Clock, Ping RTT, Packet Loss %, and Bandwidth In/Out.
+  - **Flight Log & Tools**: Automated session logging (`flight_sessions.json` + `FlightLog.md`), 4 Lifetime KPIs, live RSI Server Status, and Maintenance & Verse Tools.
 - **Quick Ship Actions (Telemetry Write API)**:
   - Trigger direct in-game vehicle actions from Playnite (Lights, Landing Gear, VTOL, Lock/Unlock/Open/Close Doors, Master Modes, Coupled/Decoupled) plus an action inspector powered by `ListTriggerableActions`.
 - **Automatic Flight Log & Lifetime Stats**:
