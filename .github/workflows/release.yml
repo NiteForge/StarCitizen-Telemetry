@@ -56,6 +56,10 @@ jobs:
           exit 1
         }
 
+        # Strip non-Windows native gRPC binaries so the Playnite package stays lean
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "libgrpc_csharp_ext.x64.dylib")
+        Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $outDir "libgrpc_csharp_ext.x64.so")
+
         # Resolve tag and version
         $tag = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME } else { "${{ github.event.inputs.tag_name }}" }
         $cleanVer = $tag.TrimStart('v')

@@ -35,9 +35,12 @@ A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 T
 ## Telemetry Setup (1 Minute)
 
 1. Launch **Star Citizen** and open **Options → Comms, FOIP, VR & Head Tracking**.
-2. Copy your **Game Telemetry Passphrase**.
-3. In Playnite, open **Settings → Extensions → STAR CITIZEN TELEMETRY**, paste the passphrase, and click **Save**.
-4. Open the **STAR CITIZEN TELEMETRY** sidebar view — live telemetry connects automatically!
+2. In the **Game Telemetry** section, enable telemetry and copy your **Game Telemetry Passphrase**.
+3. In Playnite, open **Settings → Add-ons → Extension Settings → Generic → STAR CITIZEN TELEMETRY**, paste the passphrase, and click **Save**.
+4. *(Optional — for the Performance & Network tab)* Add `server.game.telemetry.debug.displayinfo = 1` to your `StarCitizen\LIVE\USER.cfg` or run it in the in-game console (`~` / `^`).
+5. Open the **STAR CITIZEN TELEMETRY** sidebar view — live telemetry connects automatically!
+
+📘 **Full Step-by-Step Setup & Troubleshooting Guide:** [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)
 
 > **License & Compliance Notice:** This plugin uses the official Star Citizen SDK 5.0.0 Telemetry API strictly in a **non-commercial**, **local-only** manner in accordance with the Cloud Imperium Games Star Citizen Developer Terms and Licence.
 
