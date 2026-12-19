@@ -18,26 +18,26 @@ namespace StarCitizenTelemetry
         private readonly StarCitizenTelemetrySettingsViewModel _settings;
         private readonly TelemetryService _telemetry;
 
-        private static readonly Brush GreenBrush = CreateFrozenBrush("#4ade80");
+        private static readonly Brush GreenBrush = CreateFrozenBrush("#78ffa0");
         private static readonly Brush AmberBrush = CreateFrozenBrush("#fbbf24");
-        private static readonly Brush RedBrush = CreateFrozenBrush("#f87171");
-        private static readonly Brush CyanBrush = CreateFrozenBrush("#38bdf8");
+        private static readonly Brush RedBrush = CreateFrozenBrush("#ff6b6b");
+        private static readonly Brush CyanBrush = CreateFrozenBrush("#00CCCC");
         private static readonly Brush PurpleBrush = CreateFrozenBrush("#c084fc");
-        private static readonly Brush GrayBrush = CreateFrozenBrush("#64748b");
+        private static readonly Brush GrayBrush = CreateFrozenBrush("#8899aa");
 
-        private static readonly Brush IndOnBg = CreateFrozenBrush("#102c22");
-        private static readonly Brush IndOnBorder = CreateFrozenBrush("#22c55e");
-        private static readonly Brush IndOffBg = CreateFrozenBrush("#141c29");
-        private static readonly Brush IndOffBorder = CreateFrozenBrush("#263348");
-        private static readonly Brush IndWarnBg = CreateFrozenBrush("#33230f");
-        private static readonly Brush IndWarnBorder = CreateFrozenBrush("#f59e0b");
-        private static readonly Brush IndCritBg = CreateFrozenBrush("#3b1219");
-        private static readonly Brush IndCritBorder = CreateFrozenBrush("#ef4444");
+        private static readonly Brush IndOnBg = CreateFrozenBrush("#2278ffa0");
+        private static readonly Brush IndOnBorder = CreateFrozenBrush("#78ffa0");
+        private static readonly Brush IndOffBg = CreateFrozenBrush("#14ffffff");
+        private static readonly Brush IndOffBorder = CreateFrozenBrush("#26ffffff");
+        private static readonly Brush IndWarnBg = CreateFrozenBrush("#33fbbf24");
+        private static readonly Brush IndWarnBorder = CreateFrozenBrush("#fbbf24");
+        private static readonly Brush IndCritBg = CreateFrozenBrush("#44ff6b6b");
+        private static readonly Brush IndCritBorder = CreateFrozenBrush("#ff6b6b");
 
-        private static readonly Brush ActionActiveBg = CreateFrozenBrush("#10324a");
-        private static readonly Brush ActionActiveBorder = CreateFrozenBrush("#38bdf8");
-        private static readonly Brush ActionDefaultBg = CreateFrozenBrush("#1a2434");
-        private static readonly Brush ActionDefaultBorder = CreateFrozenBrush("#2d3e56");
+        private static readonly Brush ActionActiveBg = CreateFrozenBrush("#4000CCCC");
+        private static readonly Brush ActionActiveBorder = CreateFrozenBrush("#00CCCC");
+        private static readonly Brush ActionDefaultBg = CreateFrozenBrush("#19ffffff");
+        private static readonly Brush ActionDefaultBorder = CreateFrozenBrush("#2effffff");
 
         private static Brush CreateFrozenBrush(string hex)
         {
@@ -755,6 +755,18 @@ namespace StarCitizenTelemetry
             }).ToList();
 
             LstFlightSessions.ItemsSource = rows;
+        }
+
+        private void NavTab_Checked(object sender, RoutedEventArgs e)
+        {
+            if (PageFlightDeck == null || PagePerformance == null || PageFlightLog == null)
+            {
+                return;
+            }
+
+            PageFlightDeck.Visibility = NavFlightDeck?.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            PagePerformance.Visibility = NavPerformance?.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            PageFlightLog.Visibility = NavFlightLog?.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void BtnToggleConnect_Click(object sender, RoutedEventArgs e)
