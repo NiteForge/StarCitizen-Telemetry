@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Official Star Citizen SDK 5.0.0 Telemetry API Integration**:
+  - Added official `sc/game/telemetry/v1/api.proto` and `types.proto` definitions compiled via `Grpc.Tools` + `Google.Protobuf` + `Grpc.Core` for `.NET Framework 4.6.2`.
+  - Implemented `TelemetryService` with local gRPC streaming (`127.0.0.1:2942`), `authorization: Bearer <passphrase>` authentication, exponential backoff reconnect, and UI-throttled (`4 Hz`) snapshots.
+  - Added **Live Flight Deck** in the Playnite Sidebar displaying Pilot & Character info (handle, aUEC balance & session delta, star-map location hierarchy, jurisdiction, CrimeStat, vitals, tracked contract) and Ship & Flight Instruments (vessel, master mode, speed, altitude/heading, G-force, hydrogen/quantum fuel, shields, hull integrity, gear/lights/doors/boost, quantum travel ETA).
+  - Added **Quick Ship Actions** powered by the Telemetry Write API (`TriggerGameAction` & `ListTriggerableActions`) for toggling lights, landing gear, VTOL, doors, master modes, and IFCS coupling.
+  - Added structured persistent Flight Log (`flight_sessions.json` + `FlightLog.md`) with lifetime flight statistics and chronological session history.
+  - Added secure passphrase input (masked `PasswordBox` with Show toggle and ASCII/length validation) and auto-detected Star Citizen install directory with optional override in plugin settings.
+
+### Changed
+- Excluded `PlayniteSDK` runtime assets in `StarCitizenCompanion.csproj` and stripped non-Windows gRPC native binaries during `.pext` packaging.
+- Replaced hardcoded `J:\StarCitizen\LIVE` fallback with dynamic Playnite library lookup (`ResolveStarCitizenInstallDir`).
+
+### Removed
+- Removed legacy external log-parser (`SCLogMateBridge.cs`) and `Microsoft.Data.Sqlite` dependency in favor of native Star Citizen SDK 5.0.0 Telemetry API streaming.
+
 ## [1.0.0] - 2026-10-06
 
 ### Changed
@@ -18,23 +36,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-10-02
 
 ### Added
-- **Companion Lifecycle & SCLogMate Integration**:
-  - Optional background launch of **SCLogMate** upon Star Citizen startup (`AutoStartSCLogMate` setting, disabled by default).
-  - Process shutdown monitoring and flight debriefing notifications (session duration, aUEC balance delta, combat stats).
-  - Quick launch button in sidebar and main menu.
-- **RSI Server Status**:
-  - Live RSI Platform, Persistent Universe, Electronic Access, and Community status polling.
-  - Playnite Top Panel widget displaying active operational status and incident alerts.
-- **Sidebar Integration**:
-  - Dedicated Star Citizen view in Playnite's left navigation sidebar.
-  - Interactive dashboard showing live pilot profile, current channel, server status, and quick links.
-- **Maintenance Tools & Game Utilities**:
-  - Shader cache cleaner (DX11 / Vulkan pipelines).
-  - Quick access to `USER` folder, controls bindings, and game logs.
-  - In-game `r_displayinfo` toggler (Levels 0 through 3).
-  - Patch notes reader and direct links to RSI comm-links.
-- **Configuration & Persistence**:
-  - Full Playnite configuration GUI for SCLogMate paths, telemetry toggles, and notification preferences.
-- **CI/CD Automation**:
-  - GitHub Actions CI/CD workflows: automated build & `.pext` package verification (`build.yml`).
-  - Automated release pipeline (`release.yml`) with checksums and changelog extraction.
+- Initial Playnite Companion plugin with RSI Server Status top panel, Sidebar view, Maintenance tools, and CI/CD workflows.

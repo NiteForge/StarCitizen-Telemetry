@@ -4,32 +4,78 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             d:DesignHeight="500" d:DesignWidth="600">
-    <StackPanel Margin="20">
-        <TextBlock Text="Star Citizen Companion (SCVerse &amp; SCLogMate)" FontSize="18" FontWeight="Bold" Margin="0,0,0,15"/>
+             d:DesignHeight="580" d:DesignWidth="660">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Text="Star Citizen Companion — Telemetry API 5.0.0" FontSize="18" FontWeight="Bold" Margin="0,0,0,4"/>
+            <TextBlock Text="Connects directly to Star Citizen's official local gRPC Telemetry API (SDK 5.0.0) without any external log parsers."
+                       FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
-        <TextBlock Text="SCLogMate Integration:" FontWeight="SemiBold" Margin="0,5,0,5"/>
-        <CheckBox Content="SCLogMate automatisch im Hintergrund starten, wenn Star Citizen startet" 
-                  IsChecked="{Binding Settings.AutoStartSCLogMate}" Margin="0,0,0,8"/>
+            <!-- Telemetry Connection -->
+            <Border BorderBrush="#3a4252" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Telemetry API Connection (gRPC)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-        <CheckBox Content="Nach Spielende Flugbericht im Flugbuch (Markdown &amp; Seitenleiste) erfassen" 
-                  IsChecked="{Binding Settings.ShowFlightDebrief}" Margin="0,0,0,15"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-        <TextBlock Text="SCLogMate.exe Pfad (optional):" FontWeight="SemiBold" Margin="0,5,0,2"/>
-        <DockPanel LastChildFill="True" Margin="0,0,0,15">
-            <Button Content="Durchsuchen..." DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,4" Click="BrowseSCLogMate_Click"/>
-            <TextBox Text="{Binding Settings.SCLogMatePath, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Padding="4,2"/>
-        </DockPanel>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Host (local only)" FontSize="12" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding Settings.TelemetryHost, UpdateSourceTrigger=PropertyChanged}" Padding="6,4"/>
+                        </StackPanel>
 
-        <TextBlock Text="RSI Server Status:" FontWeight="SemiBold" Margin="0,5,0,5"/>
-        <CheckBox Content="Live RSI Server Status im Playnite Top-Panel anzeigen" 
-                  IsChecked="{Binding Settings.ShowRsiStatusTopPanel}" Margin="0,0,0,15"/>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Port (default 2942)" FontSize="12" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding Settings.TelemetryPort, UpdateSourceTrigger=PropertyChanged}" Padding="6,4"/>
+                        </StackPanel>
+                    </Grid>
 
-        <TextBlock Text="Ingame DisplayInfo (beim Spielstart automatisch aktivieren):" FontWeight="SemiBold" Margin="0,5,0,4"/>
-        <ComboBox SelectedIndex="{Binding Settings.DisplayInfoIndex}" Width="320" HorizontalAlignment="Left" Margin="0,0,0,15" Padding="6,4">
-            <ComboBoxItem Content="Deaktiviert"/>
-            <ComboBoxItem Content="Level 1: FPS, Ping &amp; Server-Tickrate"/>
-            <ComboBoxItem Content="Level 3: Erweiterte Streaming- &amp; Render-Diagnose"/>
-        </ComboBox>
-    </StackPanel>
+                    <TextBlock Text="Game Telemetry Passphrase" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4"/>
+                    <TextBlock Text="In Star Citizen: Options → Comms, FOIP, VR &amp; Head Tracking → Copy Telemetry Passphrase."
+                               FontSize="11" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <DockPanel LastChildFill="True" Margin="0,0,0,12">
+                        <CheckBox x:Name="ChkShowPassphrase" Content="Show" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                  Margin="10,0,0,0" Checked="ChkShowPassphrase_Changed" Unchecked="ChkShowPassphrase_Changed"/>
+                        <Grid>
+                            <PasswordBox x:Name="PwdPassphrase" Padding="6,4" PasswordChanged="PwdPassphrase_PasswordChanged"/>
+                            <TextBox x:Name="TxtPassphrasePlain" Text="{Binding Settings.TelemetryPassphrase, UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="6,4" Visibility="Collapsed"/>
+                        </Grid>
+                    </DockPanel>
+
+                    <CheckBox Content="Automatically connect to Star Citizen Telemetry API when Playnite or the game starts"
+                              IsChecked="{Binding Settings.AutoConnectTelemetry}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Automatically record Flight Log sessions (JSON + FlightLog.md) when a session ends"
+                              IsChecked="{Binding Settings.SaveFlightLog}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Enable Quick Ship Actions (Write API: lights, gear, doors, master modes) in Sidebar"
+                              IsChecked="{Binding Settings.EnableQuickActions}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- UI & Maintenance -->
+            <Border BorderBrush="#3a4252" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="RSI Status &amp; Maintenance" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <CheckBox Content="Show live RSI Server Status button in Playnite Top Panel"
+                              IsChecked="{Binding Settings.ShowRsiStatusTopPanel}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Star Citizen LIVE Directory (optional override for maintenance tools)" FontSize="12" Margin="0,0,0,4"/>
+                    <TextBlock Text="Leave empty to auto-detect from your Playnite Star Citizen game entry."
+                               FontSize="11" Opacity="0.75" Margin="0,0,0,6"/>
+                    <DockPanel LastChildFill="True">
+                        <Button Content="Browse..." DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,4" Click="BtnBrowseInstallDir_Click"/>
+                        <TextBox Text="{Binding Settings.InstallDirectoryOverride, UpdateSourceTrigger=PropertyChanged}" Padding="6,4"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Non-commercial local telemetry integration using the official Star Citizen SDK 5.0.0 Telemetry API."
+                       FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

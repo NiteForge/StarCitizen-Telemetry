@@ -6,8 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using System.Windows.Controls;
 
 namespace StarCitizenCompanion
@@ -17,12 +17,16 @@ namespace StarCitizenCompanion
         private static readonly ILogger logger = LogManager.GetLogger();
 
         private StarCitizenCompanionSettingsViewModel settings { get; set; }
+        public TelemetryService Telemetry { get; }
 
         public override Guid Id { get; } = Guid.Parse("24a1d01b-6c77-42d6-a16a-428e6216e5be");
 
         public StarCitizenCompanion(IPlayniteAPI api) : base(api)
         {
             settings = new StarCitizenCompanionSettingsViewModel(this);
+            Telemetry = new TelemetryService();
+            Telemetry.SessionCompleted += OnTelemetrySessionCompleted;
+
             Properties = new GenericPluginProperties
             {
                 HasSettings = true
@@ -34,6 +38,53 @@ namespace StarCitizenCompanion
             return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         }
 
+        public string ResolveStarCitizenInstallDir()
+        {
+            if (!string.IsNullOrWhiteSpace(settings.Settings.InstallDirectoryOverride) &&
+                Directory.Exists(settings.Settings.InstallDirectoryOverride))
+            {
+                return settings.Settings.InstallDirectoryOverride;
+            }
+
+            try
+            {
+                var scGame = PlayniteApi.Database.Games.FirstOrDefault(g =>
+                    IsStarCitizen(g) && !string.IsNullOrWhiteSpace(g.InstallDirectory) && Directory.Exists(g.InstallDirectory));
+                if (scGame != null)
+                {
+                    return scGame.InstallDirectory;
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.Debug(ex, "Could not resolve Star Citizen install directory from Playnite database.");
+            }
+
+            var defaultPath = @"C:\Program Files\Roberts Space Industries\StarCitizen\LIVE";
+            return Directory.Exists(defaultPath) ? defaultPath : string.Empty;
+        }
+
+        public void ApplyTelemetrySettings()
+        {
+            if (settings.Settings.AutoConnectTelemetry && !string.IsNullOrWhiteSpace(settings.Settings.TelemetryPassphrase))
+            {
+                Telemetry.ConfigureAndStart(
+                    settings.Settings.TelemetryHost,
+                    settings.Settings.TelemetryPort,
+                    settings.Settings.TelemetryPassphrase);
+            }
+            else
+            {
+                Telemetry.Stop();
+            }
+        }
+
+        private void OnTelemetrySessionCompleted(FlightSessionRecord record)
+        {
+            if (record == null || !settings.Settings.SaveFlightLog) return;
+            FlightLogStorage.SaveSession(GetPluginUserDataPath(), record);
+        }
+
         private bool IsStarCitizen(Game game)
         {
             if (game == null) return false;
@@ -41,44 +92,35 @@ namespace StarCitizenCompanion
                 || (!string.IsNullOrEmpty(game.Name) && game.Name.IndexOf("Star Citizen", StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
+        public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
+        {
+            ApplyTelemetrySettings();
+        }
+
+        public override void OnApplicationStopped(OnApplicationStoppedEventArgs args)
+        {
+            Telemetry.Dispose();
+        }
+
         public override void OnGameStarting(OnGameStartingEventArgs args)
         {
             if (!IsStarCitizen(args.Game)) return;
 
-            if (settings.Settings.AutoStartSCLogMate)
+            if (settings.Settings.AutoConnectTelemetry &&
+                !string.IsNullOrWhiteSpace(settings.Settings.TelemetryPassphrase) &&
+                Telemetry.ConnectionState == TelemetryConnectionState.Disconnected)
             {
-                Task.Run(() =>
-                {
-                    if (!SCLogMateBridge.IsSCLogMateRunning())
-                    {
-                        var started = SCLogMateBridge.StartSCLogMate(settings.Settings.SCLogMatePath);
-                        if (started)
-                        {
-                            logger.Info("SCLogMate successfully launched for Star Citizen.");
-                        }
-                    }
-                });
+                Telemetry.ConfigureAndStart(
+                    settings.Settings.TelemetryHost,
+                    settings.Settings.TelemetryPort,
+                    settings.Settings.TelemetryPassphrase);
             }
         }
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
             if (!IsStarCitizen(args.Game)) return;
-
-            if (settings.Settings.ShowFlightDebrief)
-            {
-                Task.Run(async () =>
-                {
-                    // Kurz warten, bis SCLogMate die letzten Logs in sessions.db geschrieben hat
-                    await Task.Delay(3000);
-
-                    var debrief = SCLogMateBridge.GetLatestDebrief();
-                    if (debrief != null)
-                    {
-                        FlightLogStorage.AppendDebrief(GetPluginUserDataPath(), debrief, args.Game.Name);
-                    }
-                });
-            }
+            Telemetry.FinalizeActiveSessionIfMeaningful(args.Game?.Name ?? "Star Citizen");
         }
 
         public override IEnumerable<SidebarItem> GetSidebarItems()
@@ -91,7 +133,7 @@ namespace StarCitizenCompanion
                 Icon = iconPath,
                 Type = SiderbarItemType.View,
                 Visible = true,
-                Opened = () => new StarCitizenCompanionSidebarView(PlayniteApi, settings)
+                Opened = () => new StarCitizenCompanionSidebarView(PlayniteApi, settings, Telemetry)
             };
         }
 
@@ -116,7 +158,7 @@ namespace StarCitizenCompanion
                     }
 
                     var clicked = PlayniteApi.Dialogs.ShowMessage(
-                        $"RSI Server Status:\n\n{details}\n\nMöchtest du die offizielle Statusseite im Browser öffnen?",
+                        $"RSI Server Status:\n\n{details}\n\nOpen the official RSI Status page in your browser?",
                         "RSI Status",
                         System.Windows.MessageBoxButton.YesNo,
                         System.Windows.MessageBoxImage.Information
@@ -132,26 +174,24 @@ namespace StarCitizenCompanion
 
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
         {
-            var scGames = new List<Game>();
-            foreach (var g in args.Games)
-            {
-                if (IsStarCitizen(g)) scGames.Add(g);
-            }
-
+            var scGames = args.Games.Where(IsStarCitizen).ToList();
             if (scGames.Count == 0) yield break;
 
             var firstGame = scGames[0];
+            var installDir = !string.IsNullOrWhiteSpace(firstGame.InstallDirectory)
+                ? firstGame.InstallDirectory
+                : ResolveStarCitizenInstallDir();
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "🧹 Shader-Cache bereinigen",
+                Description = "Clear Shader Cache",
                 Action = (a) =>
                 {
                     var count = GameMaintenance.ClearShaderCache();
                     PlayniteApi.Dialogs.ShowMessage(
-                        string.Format("Shader-Cache wurde bereinigt ({0} Elemente gelöscht).", count),
-                        "Star Citizen Wartung",
+                        $"Shader cache cleared ({count} items deleted).",
+                        "Star Citizen Maintenance",
                         System.Windows.MessageBoxButton.OK,
                         System.Windows.MessageBoxImage.Information
                     );
@@ -161,109 +201,66 @@ namespace StarCitizenCompanion
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "💾 Tastenbelegung (actionmaps.xml) sichern",
+                Description = "Backup Keybinds (actionmaps.xml)",
                 Action = (a) =>
                 {
-                    var ok = GameMaintenance.BackupActionMaps(firstGame.InstallDirectory);
-                    if (ok)
-                    {
-                        PlayniteApi.Dialogs.ShowMessage(
-                            "actionmaps.xml wurde erfolgreich gesichert!",
-                            "Star Citizen Backup",
-                            System.Windows.MessageBoxButton.OK,
-                            System.Windows.MessageBoxImage.Information
-                        );
-                    }
-                    else
-                    {
-                        PlayniteApi.Dialogs.ShowMessage(
-                            "actionmaps.xml konnte nicht gefunden werden.",
-                            "Star Citizen Backup",
-                            System.Windows.MessageBoxButton.OK,
-                            System.Windows.MessageBoxImage.Warning
-                        );
-                    }
+                    var ok = GameMaintenance.BackupActionMaps(installDir);
+                    PlayniteApi.Dialogs.ShowMessage(
+                        ok ? "actionmaps.xml backed up successfully!" : "actionmaps.xml could not be found.",
+                        "Star Citizen Backup",
+                        System.Windows.MessageBoxButton.OK,
+                        ok ? System.Windows.MessageBoxImage.Information : System.Windows.MessageBoxImage.Warning
+                    );
                 }
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "📸 Screenshots-Ordner öffnen",
-                Action = (a) =>
-                {
-                    GameMaintenance.OpenScreenshotsFolder(firstGame.InstallDirectory);
-                }
+                Description = "Open Screenshots Folder",
+                Action = (a) => GameMaintenance.OpenScreenshotsFolder(installDir)
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "📂 Log-Backups im Explorer öffnen",
-                Action = (a) =>
-                {
-                    GameMaintenance.OpenLogBackupsFolder(firstGame.InstallDirectory);
-                }
+                Description = "Open Log Backups Folder",
+                Action = (a) => GameMaintenance.OpenLogBackupsFolder(installDir)
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "📜 Game.log ansehen",
-                Action = (a) =>
-                {
-                    GameMaintenance.OpenGameLog(firstGame.InstallDirectory);
-                }
+                Description = "View Game.log",
+                Action = (a) => GameMaintenance.OpenGameLog(installDir)
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "🚀 SCLogMate öffnen",
-                Action = (a) =>
-                {
-                    SCLogMateBridge.StartSCLogMate(settings.Settings.SCLogMatePath);
-                }
+                Description = "Erkul DPS Calculator",
+                Action = (a) => Process.Start(new ProcessStartInfo("https://www.erkul.games/live/calculator") { UseShellExecute = true })
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "🌐 Erkul DPS Calculator",
-                Action = (a) =>
-                {
-                    Process.Start(new ProcessStartInfo("https://www.erkul.games/live/calculator") { UseShellExecute = true });
-                }
+                Description = "SC-Trade Tools",
+                Action = (a) => Process.Start(new ProcessStartInfo("https://sc-trade.tools/") { UseShellExecute = true })
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "🌐 SC-Trade Tools (Handelsrouten)",
-                Action = (a) =>
-                {
-                    Process.Start(new ProcessStartInfo("https://sc-trade.tools/") { UseShellExecute = true });
-                }
+                Description = "CIG Patch Notes (Comm-Link)",
+                Action = (a) => Process.Start(new ProcessStartInfo("https://robertsspaceindustries.com/comm-link") { UseShellExecute = true })
             };
 
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "📰 CIG Patch Notes (Comm-Link)",
-                Action = (a) =>
-                {
-                    Process.Start(new ProcessStartInfo("https://robertsspaceindustries.com/comm-link") { UseShellExecute = true });
-                }
-            };
-
-            yield return new GameMenuItem
-            {
-                MenuSection = "Star Citizen Tools",
-                Description = "⚙️ Companion-Einstellungen...",
-                Action = (a) =>
-                {
-                    PlayniteApi.MainView.OpenPluginSettings(Id);
-                }
+                Description = "Companion Settings...",
+                Action = (a) => PlayniteApi.MainView.OpenPluginSettings(Id)
             };
         }
 

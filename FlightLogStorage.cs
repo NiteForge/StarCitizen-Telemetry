@@ -1,15 +1,19 @@
-using System;
-using System.IO;
-using System.Text;
 using Playnite.SDK;
+using Playnite.SDK.Data;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
 
 namespace StarCitizenCompanion
 {
     public static class FlightLogStorage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
+        private const int MaxStoredSessions = 200;
 
-        public static string GetFlightLogPath(string pluginUserDataPath)
+        private static string EnsureDir(string pluginUserDataPath)
         {
             var dir = !string.IsNullOrEmpty(pluginUserDataPath)
                 ? pluginUserDataPath
@@ -19,51 +23,104 @@ namespace StarCitizenCompanion
             {
                 Directory.CreateDirectory(dir);
             }
-
-            return Path.Combine(dir, "Flugberichte.md");
+            return dir;
         }
 
-        public static void AppendDebrief(string pluginUserDataPath, FlightDebrief debrief, string gameName)
+        public static string GetFlightLogPath(string pluginUserDataPath)
         {
-            if (debrief == null) return;
+            return Path.Combine(EnsureDir(pluginUserDataPath), "FlightLog.md");
+        }
 
+        public static string GetSessionsJsonPath(string pluginUserDataPath)
+        {
+            return Path.Combine(EnsureDir(pluginUserDataPath), "flight_sessions.json");
+        }
+
+        public static List<FlightSessionRecord> LoadSessions(string pluginUserDataPath)
+        {
             try
             {
-                var filePath = GetFlightLogPath(pluginUserDataPath);
-                var durationStr = string.Format("{0:D2}h {1:D2}m", (int)debrief.Duration.TotalHours, debrief.Duration.Minutes);
-                var profitStr = debrief.Profit >= 0 ? $"+{debrief.Profit:N0}" : $"{debrief.Profit:N0}";
-                var shipStr = !string.IsNullOrEmpty(debrief.LastShip) ? debrief.LastShip : "Unbekanntes Schiff";
-                var timeStamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-
-                var isNewFile = !File.Exists(filePath);
-                var sb = new StringBuilder();
-
-                if (isNewFile)
+                var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
+                if (!File.Exists(jsonPath))
                 {
-                    sb.AppendLine("# 🚀 Star Citizen Flugbuch (Playnite Companion)");
-                    sb.AppendLine("*Automatisch erfasste Flugberichte nach Spielende über SCLogMate*");
-                    sb.AppendLine();
+                    return new List<FlightSessionRecord>();
                 }
 
-                sb.AppendLine($"## 🛸 Flugbericht — {timeStamp} ({gameName ?? "Star Citizen"})");
-                sb.AppendLine($"- **Session**: `{debrief.SessionName}`");
-                sb.AppendLine($"- **Schiff**: {shipStr}");
-                sb.AppendLine($"- **Flugzeit**: {durationStr}");
-                sb.AppendLine($"- **Bilanz**: **{profitStr} aUEC**");
-                sb.AppendLine($"- **Missionen abgeschlossen**: {debrief.MissionsCompleted}");
-                sb.AppendLine($"- **Kills / Tode**: ⚔️ {debrief.Kills} | 💀 {debrief.Deaths}");
-                sb.AppendLine($"- **Kontostand**: {debrief.CurrentBalance:N0} aUEC");
-                sb.AppendLine();
-                sb.AppendLine("---");
-                sb.AppendLine();
-
-                File.AppendAllText(filePath, sb.ToString(), Encoding.UTF8);
-                logger.Info($"Appended flight debrief to {filePath}");
+                var list = Serialization.FromJsonFile<List<FlightSessionRecord>>(jsonPath);
+                return list ?? new List<FlightSessionRecord>();
             }
             catch (Exception ex)
             {
-                logger.Warn(ex, "Failed to append flight debrief to log file");
+                logger.Warn(ex, "Failed to load flight sessions JSON.");
+                return new List<FlightSessionRecord>();
             }
+        }
+
+        public static void SaveSession(string pluginUserDataPath, FlightSessionRecord session)
+        {
+            if (session == null) return;
+
+            try
+            {
+                var sessions = LoadSessions(pluginUserDataPath);
+                sessions.Insert(0, session);
+                if (sessions.Count > MaxStoredSessions)
+                {
+                    sessions = sessions.Take(MaxStoredSessions).ToList();
+                }
+
+                var jsonPath = GetSessionsJsonPath(pluginUserDataPath);
+                File.WriteAllText(jsonPath, Serialization.ToJson(sessions, true), Encoding.UTF8);
+
+                AppendMarkdown(pluginUserDataPath, session);
+                logger.Info($"Saved flight session {session.Id} to flight log.");
+            }
+            catch (Exception ex)
+            {
+                logger.Warn(ex, "Failed to save flight session.");
+            }
+        }
+
+        private static void AppendMarkdown(string pluginUserDataPath, FlightSessionRecord session)
+        {
+            var filePath = GetFlightLogPath(pluginUserDataPath);
+            var durationStr = string.Format("{0:D2}h {1:D2}m", (int)session.Duration.TotalHours, session.Duration.Minutes);
+            var deltaStr = session.HasUecData
+                ? (session.UecDelta >= 0 ? $"+{session.UecDelta:N0} aUEC" : $"{session.UecDelta:N0} aUEC")
+                : "N/A";
+            var shipStr = session.ShipsFlown.Count > 0 ? string.Join(", ", session.ShipsFlown) : "On Foot / Unknown";
+            var timeStamp = session.EndTimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+
+            var isNewFile = !File.Exists(filePath);
+            var sb = new StringBuilder();
+
+            if (isNewFile)
+            {
+                sb.AppendLine("# Star Citizen Flight Log (Playnite Companion)");
+                sb.AppendLine("*Automatically recorded via the official RSI Star Citizen SDK 5.0.0 Telemetry API*");
+                sb.AppendLine();
+            }
+
+            sb.AppendLine($"## Flight Report — {timeStamp} ({session.GameName})");
+            if (!string.IsNullOrWhiteSpace(session.PlayerName))
+                sb.AppendLine($"- **Pilot**: {session.PlayerName}");
+            if (!string.IsNullOrWhiteSpace(session.ShardName))
+                sb.AppendLine($"- **Shard**: `{session.ShardName}`");
+            sb.AppendLine($"- **Ships Flown**: {shipStr}");
+            sb.AppendLine($"- **Flight Time**: {durationStr}");
+            sb.AppendLine($"- **aUEC Delta**: **{deltaStr}**" + (session.HasUecData ? $" (End Balance: {session.EndUec:N0} aUEC)" : string.Empty));
+            if (session.PeakSpeedMs > 0)
+                sb.AppendLine($"- **Peak Speed / Max G**: {session.PeakSpeedMs:N0} m/s | {session.PeakGForce:F1} G");
+            if (!string.IsNullOrWhiteSpace(session.LastLocation))
+                sb.AppendLine($"- **Last Location**: {session.LastLocation}");
+            if (session.ContractsTracked.Count > 0)
+                sb.AppendLine($"- **Contracts Tracked**: {string.Join(", ", session.ContractsTracked)}");
+            sb.AppendLine($"- **Deaths / Downed**: {session.Deaths} / {session.DownedCount}");
+            sb.AppendLine();
+            sb.AppendLine("---");
+            sb.AppendLine();
+
+            File.AppendAllText(filePath, sb.ToString(), Encoding.UTF8);
         }
     }
 }

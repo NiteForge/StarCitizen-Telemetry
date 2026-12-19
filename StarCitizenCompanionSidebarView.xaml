@@ -1,100 +1,352 @@
 <UserControl x:Class="StarCitizenCompanion.StarCitizenCompanionSidebarView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             mc:Ignorable="d" 
-             d:DesignHeight="700" d:DesignWidth="650">
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="920" d:DesignWidth="960">
     <Grid Margin="24">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <!-- Title Header -->
-                <TextBlock Text="🚀 Star Citizen Companion" FontSize="26" FontWeight="Bold" Foreground="#4fc3f7" Margin="0,0,0,8" />
-                <TextBlock Text="Echtzeit-Serverstatus, SCLogMate-Kopplung und Wartungs-Tools" FontSize="13" Foreground="#9e9e9e" Margin="0,0,0,20" />
-
-                <!-- RSI Server Status Card -->
-                <Border Background="#1e222b" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2c3240" BorderThickness="1">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
-                            <TextBlock Text="📡 RSI Server Status" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                            <Button x:Name="BtnRefreshStatus" Content="Aktualisieren" Click="BtnRefreshStatus_Click" HorizontalAlignment="Right" Padding="10,4" />
-                        </DockPanel>
-                        <TextBlock x:Name="TxtRsiStatus" Text="Lade RSI Serverstatus..." FontSize="14" Foreground="#81c784" TextWrapping="Wrap" Margin="0,0,0,6" />
-                        <TextBlock x:Name="TxtRsiDetails" Text="" FontSize="12" Foreground="#b0bec5" TextWrapping="Wrap" Margin="0,0,0,10" />
-                        <Button Content="🌐 Offizielle RSI Statusseite öffnen" Click="BtnOpenRsiStatus_Click" HorizontalAlignment="Left" Padding="10,4" />
+            <StackPanel MaxWidth="1120">
+                <!-- Header -->
+                <DockPanel Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Left">
+                        <TextBlock Text="Star Citizen Companion" FontSize="26" FontWeight="Bold" Foreground="#4fc3f7" />
+                        <TextBlock Text="Live Telemetry API 5.0.0 Flight Deck, Flight Log, RSI Status &amp; Maintenance"
+                                   FontSize="12" Foreground="#9aa5b1" Margin="0,2,0,0" />
                     </StackPanel>
-                </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="BtnToggleConnect" Content="Connect Telemetry" Click="BtnToggleConnect_Click" Padding="12,6" Margin="0,0,8,0"/>
+                        <Button Content="Settings" Click="BtnOpenSettings_Click" Padding="12,6"/>
+                    </StackPanel>
+                </DockPanel>
 
-                <!-- SCLogMate Card -->
-                <Border Background="#1e222b" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2c3240" BorderThickness="1">
-                    <StackPanel>
-                        <TextBlock Text="📊 SCLogMate Integration" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" Margin="0,0,0,10" />
-                        <TextBlock x:Name="TxtLogMateStatus" Text="Prüfe SCLogMate..." FontSize="13" Foreground="#e0e0e0" Margin="0,0,0,6" />
-                        <TextBlock x:Name="TxtWalletBalance" Text="" FontSize="14" FontWeight="Bold" Foreground="#ffca28" Margin="0,0,0,12" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="🚀 SCLogMate starten" Click="BtnStartSCLogMate_Click" Padding="12,5" Margin="0,0,10,0" />
-                            <Button Content="📂 sessions.db Ordner öffnen" Click="BtnOpenSessionsFolder_Click" Padding="12,5" />
+                <!-- Telemetry Connection & Game Performance Banner -->
+                <Border Background="#181d26" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2a3242" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Ellipse x:Name="DotTelemetryStatus" Grid.Column="0" Width="12" Height="12" Fill="#78909c"
+                                 VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtTelemetryStatus" Text="Telemetry Disconnected" FontSize="15" FontWeight="SemiBold" Foreground="#ffffff"/>
+                            <TextBlock x:Name="TxtTelemetrySubStatus" Text="Enter your Game Telemetry Passphrase in Settings (Options → Comms, FOIP, VR &amp; Head Tracking)."
+                                       FontSize="12" Foreground="#9aa5b1" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         </StackPanel>
-                    </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#202736" CornerRadius="6" Padding="10,5" Margin="6,0,0,0">
+                                <TextBlock x:Name="TxtGameStateBadge" Text="OFFLINE" FontSize="11" FontWeight="Bold" Foreground="#b0bec5"/>
+                            </Border>
+                            <Border x:Name="BdrPerfBadge" Background="#202736" CornerRadius="6" Padding="10,5" Margin="6,0,0,0" Visibility="Collapsed">
+                                <TextBlock x:Name="TxtPerfBadge" Text="FPS: — | Server: — | Ping: —" FontSize="11" Foreground="#81c784"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
-                <!-- Letzter Flugbericht Card -->
-                <Border Background="#1e222b" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2c3240" BorderThickness="1">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
-                            <TextBlock Text="🚀 Letzter Flugbericht" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                            <Button x:Name="BtnOpenFlightLog" Content="📜 Flugbuch öffnen (Markdown)" Click="BtnOpenFlightLog_Click" HorizontalAlignment="Right" Padding="10,4" />
-                        </DockPanel>
+                <!-- Live Flight Deck: 2-Column Grid -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                        <StackPanel x:Name="PnlFlightDetails">
-                            <TextBlock x:Name="TxtDebriefSession" Text="Kein Flugbericht vorhanden." FontSize="13" Foreground="#81c784" FontWeight="SemiBold" Margin="0,0,0,6" />
-                            <Grid Margin="0,0,0,8">
+                    <!-- Left Column: Pilot, Economy, Location & Vitals -->
+                    <Border Grid.Column="0" Background="#181d26" CornerRadius="8" Padding="16" BorderBrush="#2a3242" BorderThickness="1">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="Pilot &amp; Character" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left"/>
+                                <TextBlock x:Name="TxtPlayerHandle" Text="—" FontSize="13" FontWeight="SemiBold" Foreground="#4fc3f7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <!-- Economy Box -->
+                            <Border Background="#1f2633" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Left">
+                                        <TextBlock Text="aUEC BALANCE" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1"/>
+                                        <TextBlock x:Name="TxtWalletBalance" Text="— aUEC" FontSize="18" FontWeight="Bold" Foreground="#ffca28" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="SESSION DELTA" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1" HorizontalAlignment="Right"/>
+                                        <TextBlock x:Name="TxtSessionDelta" Text="—" FontSize="14" FontWeight="Bold" Foreground="#81c784" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Location & Status -->
+                            <TextBlock Text="LOCATION &amp; STATUS" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="TxtLocationPath" Text="Waiting for in-game telemetry..." FontSize="13" Foreground="#e0e0e0" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <WrapPanel Margin="0,0,0,12">
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtLocomotion" Text="Mode: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtJurisdiction" Text="Jurisdiction: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                                <Border x:Name="BdrCrimeStat" Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtCrimeStat" Text="CS 0" FontSize="11" FontWeight="Bold" Foreground="#81c784"/>
+                                </Border>
+                            </WrapPanel>
+
+                            <!-- Vitals -->
+                            <TextBlock Text="VITALS" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock x:Name="TxtDebriefShip" Text="🚀 Schiff: —" FontSize="12" Foreground="#e0e0e0" Margin="0,0,0,4" />
-                                    <TextBlock x:Name="TxtDebriefDuration" Text="⏱️ Flugzeit: —" FontSize="12" Foreground="#e0e0e0" Margin="0,0,0,4" />
-                                    <TextBlock x:Name="TxtDebriefMissions" Text="🎯 Missionen: —" FontSize="12" Foreground="#e0e0e0" />
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Health" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtHealthPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarHealth" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#66bb6a" Background="#263040" Margin="0,0,0,8"/>
+
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Hunger" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtHungerPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarHunger" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#ffa726" Background="#263040"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Name="TxtDebriefProfit" Text="💰 Bilanz: —" FontSize="12" FontWeight="Bold" Foreground="#ffca28" Margin="0,0,0,4" />
-                                    <TextBlock x:Name="TxtDebriefCombat" Text="⚔️ Kills: 0 | 💀 Tode: 0" FontSize="12" Foreground="#e0e0e0" Margin="0,0,0,4" />
-                                    <TextBlock x:Name="TxtDebriefBalance" Text="🏦 Kontostand: —" FontSize="12" Foreground="#e0e0e0" />
+
+                                <StackPanel Grid.Column="2">
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Oxygen" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtOxygenPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarOxygen" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#4fc3f7" Background="#263040" Margin="0,0,0,8"/>
+
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Thirst" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtThirstPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarThirst" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#29b6f6" Background="#263040"/>
                                 </StackPanel>
                             </Grid>
+
+                            <TextBlock x:Name="TxtVitalsExtra" Text="Heart Rate: — BPM | Body: — °C | Ext: — °C" FontSize="11" Foreground="#9aa5b1" Margin="0,0,0,10"/>
+
+                            <!-- Tracked Contract -->
+                            <Border x:Name="BdrContract" Background="#1f2633" CornerRadius="6" Padding="10" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="TRACKED CONTRACT" FontSize="10" FontWeight="Bold" Foreground="#4fc3f7"/>
+                                    <TextBlock x:Name="TxtContractTitle" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#ffffff" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                    <TextBlock x:Name="TxtContractObjective" Text="" FontSize="11" Foreground="#cfd8dc" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Right Column: Vehicle & Flight Instruments -->
+                    <Border Grid.Column="2" Background="#181d26" CornerRadius="8" Padding="16" BorderBrush="#2a3242" BorderThickness="1">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="Ship &amp; Flight Instruments" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left"/>
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtMasterMode" Text="NO SHIP" FontSize="11" FontWeight="Bold" Foreground="#ffca28"/>
+                                </Border>
+                            </DockPanel>
+
+                            <TextBlock x:Name="TxtVehicleName" Text="Not piloting a vehicle" FontSize="15" FontWeight="SemiBold" Foreground="#4fc3f7" Margin="0,0,0,2"/>
+                            <TextBlock x:Name="TxtVehicleSub" Text="Enter a ship or ground vehicle to stream live flight instruments." FontSize="11" Foreground="#9aa5b1" Margin="0,0,0,12"/>
+
+                            <!-- Primary Flight Readouts -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#1f2633" CornerRadius="6" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="SPEED" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1"/>
+                                        <TextBlock x:Name="TxtSpeed" Text="— m/s" FontSize="15" FontWeight="Bold" Foreground="#ffffff" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Background="#1f2633" CornerRadius="6" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="ALT / HDG" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1"/>
+                                        <TextBlock x:Name="TxtAltHeading" Text="—" FontSize="13" FontWeight="Bold" Foreground="#ffffff" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="4" Background="#1f2633" CornerRadius="6" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="G-FORCE" FontSize="10" FontWeight="Bold" Foreground="#9aa5b1"/>
+                                        <TextBlock x:Name="TxtGForce" Text="— G" FontSize="15" FontWeight="Bold" Foreground="#ffffff" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Fuel, Shields, Hull -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Hydrogen Fuel" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtHydrogenPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarHydrogen" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#4fc3f7" Background="#263040" Margin="0,0,0,8"/>
+
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Shields" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtShieldsPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarShields" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#42a5f5" Background="#263040"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Quantum Fuel" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtQuantumPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarQuantum" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#ab47bc" Background="#263040" Margin="0,0,0,8"/>
+
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock Text="Hull Integrity" FontSize="11" Foreground="#cfd8dc"/>
+                                        <TextBlock x:Name="TxtHullPct" Text="—" FontSize="11" Foreground="#ffffff" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <ProgressBar x:Name="BarHull" Height="6" Minimum="0" Maximum="100" Value="0" Foreground="#66bb6a" Background="#263040"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Mechanical State Chips -->
+                            <WrapPanel Margin="0,0,0,10">
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtGearState" Text="Gear: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtLightsState" Text="Lights: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtDoorsState" Text="Doors: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                                <Border Background="#232c3b" CornerRadius="4" Padding="8,3" Margin="0,0,6,4">
+                                    <TextBlock x:Name="TxtBoostState" Text="Boost: —" FontSize="11" Foreground="#cfd8dc"/>
+                                </Border>
+                            </WrapPanel>
+
+                            <!-- Quantum Travel Banner -->
+                            <Border x:Name="BdrQuantum" Background="#211c33" CornerRadius="6" Padding="10" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtQuantumStatus" Text="QUANTUM DRIVE" FontSize="10" FontWeight="Bold" Foreground="#ce93d8"/>
+                                    <TextBlock x:Name="TxtQuantumDetails" Text="" FontSize="12" Foreground="#ffffff" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Quick Ship Actions (Write API) -->
+                <Border x:Name="CardQuickActions" Background="#181d26" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2a3242" BorderThickness="1">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="Quick Ship Actions (Telemetry Write API)" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                            <Button x:Name="BtnListActions" Content="Inspect Available Actions" Click="BtnListActions_Click" HorizontalAlignment="Right" Padding="10,4"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,0,0,8">
+                            <Button Content="Toggle Lights" Tag="v_lights" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Landing Gear" Tag="v_toggle_landing_system" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="VTOL" Tag="v_toggle_vtol" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Lock Doors" Tag="v_doors_lock_all" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Unlock Doors" Tag="v_doors_unlock_all" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Open Doors" Tag="v_doors_open_all" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Close Doors" Tag="v_doors_close_all" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="SCM Mode" Tag="v_master_mode_set_scm" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Stealth Mode" Tag="v_master_mode_set_stealth" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            <Button Content="Coupled / Decoupled" Tag="v_ifcs_toggle_vector_decoupling" Click="BtnQuickAction_Click" Padding="10,5" Margin="0,0,8,8"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtActionFeedback" Text="Ready — actions execute directly in Star Citizen when seated." FontSize="11" Foreground="#9aa5b1"/>
                     </StackPanel>
                 </Border>
 
-                <!-- Quick Maintenance Tools -->
-                <Border Background="#1e222b" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2c3240" BorderThickness="1">
+                <!-- Flight Log & Session History -->
+                <Border Background="#181d26" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2a3242" BorderThickness="1">
                     <StackPanel>
-                        <TextBlock Text="🛠️ Schnellwartung &amp; Diagnose" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" Margin="0,0,0,12" />
-                        
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Content="🧹 Shader-Cache leeren" Click="BtnClearShader_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="💾 Tastenbelegung sichern" Click="BtnBackupKeybinds_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="📸 Screenshots öffnen" Click="BtnOpenScreenshots_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="📂 Log-Backups öffnen" Click="BtnOpenLogBackups_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="📜 Game.log ansehen" Click="BtnOpenGameLog_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="⚙️ Companion-Einstellungen..." Click="BtnOpenSettings_Click" Padding="12,6" Margin="0,0,10,8" />
-                        </WrapPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="Flight Log &amp; Session History" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                            <Button x:Name="BtnOpenFlightLog" Content="Open FlightLog.md" Click="BtnOpenFlightLog_Click" HorizontalAlignment="Right" Padding="10,4"/>
+                        </DockPanel>
+
+                        <TextBlock x:Name="TxtLifetimeStats" Text="No flight sessions recorded yet." FontSize="12" Foreground="#4fc3f7" Margin="0,0,0,10"/>
+
+                        <ItemsControl x:Name="LstFlightSessions">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#1f2633" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding HeaderText}" FontSize="13" FontWeight="SemiBold" Foreground="#ffffff"/>
+                                                <TextBlock Text="{Binding DetailsText}" FontSize="11" Foreground="#b0bec5" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding DeltaText}" FontSize="13" FontWeight="Bold"
+                                                       Foreground="{Binding DeltaBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 
-                <!-- External Web Tools -->
-                <Border Background="#1e222b" CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderBrush="#2c3240" BorderThickness="1">
-                    <StackPanel>
-                        <TextBlock Text="🌐 Community &amp; Verse Tools" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" Margin="0,0,0,12" />
-                        <WrapPanel Orientation="Horizontal">
-                            <Button Content="🛠️ Erkul DPS Calculator" Click="BtnOpenErkul_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="📦 SC-Trade Tools" Click="BtnOpenSCTrade_Click" Padding="12,6" Margin="0,0,10,8" />
-                            <Button Content="📰 CIG Patch Notes" Click="BtnOpenCommLink_Click" Padding="12,6" Margin="0,0,10,8" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
+                <!-- Bottom 2-Column Row: RSI Server Status + Maintenance & Verse Tools -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- RSI Server Status -->
+                    <Border Grid.Column="0" Background="#181d26" CornerRadius="8" Padding="16" BorderBrush="#2a3242" BorderThickness="1">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock Text="RSI Server Status" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                                <Button Content="Refresh" Click="BtnRefreshStatus_Click" HorizontalAlignment="Right" Padding="10,4"/>
+                            </DockPanel>
+                            <TextBlock x:Name="TxtRsiStatus" Text="Checking RSI server status..." FontSize="13" Foreground="#81c784" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="TxtRsiDetails" Text="" FontSize="12" Foreground="#b0bec5" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <Button Content="Open status.robertsspaceindustries.com" Click="BtnOpenRsiStatus_Click" HorizontalAlignment="Left" Padding="10,4"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Maintenance & Verse Tools -->
+                    <Border Grid.Column="2" Background="#181d26" CornerRadius="8" Padding="16" BorderBrush="#2a3242" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="Maintenance &amp; Verse Tools" FontSize="16" FontWeight="SemiBold" Foreground="#ffffff" Margin="0,0,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button Content="Clear Shader Cache" Click="BtnClearShader_Click" Padding="10,5" Margin="0,0,8,8"/>
+                                <Button Content="Backup actionmaps.xml" Click="BtnBackupKeybinds_Click" Padding="10,5" Margin="0,0,8,8"/>
+                                <Button Content="Screenshots" Click="BtnOpenScreenshots_Click" Padding="10,5" Margin="0,0,8,8"/>
+                                <Button Content="Log Backups" Click="BtnOpenLogBackups_Click" Padding="10,5" Margin="0,0,8,8"/>
+                                <Button Content="View Game.log" Click="BtnOpenGameLog_Click" Padding="10,5" Margin="0,0,8,8"/>
+                            </WrapPanel>
+                            <WrapPanel>
+                                <Button Content="Erkul DPS" Click="BtnOpenErkul_Click" Padding="10,5" Margin="0,0,8,6"/>
+                                <Button Content="SC-Trade Tools" Click="BtnOpenSCTrade_Click" Padding="10,5" Margin="0,0,8,6"/>
+                                <Button Content="CIG Patch Notes" Click="BtnOpenCommLink_Click" Padding="10,5" Margin="0,0,8,6"/>
+                                <Button Content="SDK 5.0.0 Docs" Click="BtnOpenSdkDocs_Click" Padding="10,5" Margin="0,0,8,6"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
     </Grid>

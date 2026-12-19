@@ -1,39 +1,45 @@
-# Star Citizen Companion (SCVerse & SCLogMate) for Playnite
+# Star Citizen Companion for Playnite
 
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/gOOvER/Playnite-StarCitizen-Companion?style=flat-square)](https://github.com/gOOvER/Playnite-StarCitizen-Companion/releases)
 [![Website](https://img.shields.io/badge/playnite.goover.dev-Showcase%20%26%20Downloads-ea8024?style=flat-square&logo=googlechrome&logoColor=white)](https://playnite.goover.dev)
+[![SDK 5.0.0](https://img.shields.io/badge/Star%20Citizen%20SDK-5.0.0%20Telemetry%20API-4fc3f7?style=flat-square)](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-F16061?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/goover)
+[![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?style=flat-square&logo=ko-fi&logoColor=white)](https://donate.goover.dev)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://dsc.gg/goover)
 
-A powerful Playnite generic plugin that integrates **SCLogMate**, live **RSI server status**, **session flight debriefings**, and maintenance tools into Playnite.
+A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 Telemetry API** (`gRPC` on `127.0.0.1:2942`). Stream live flight instruments, character vitals, aUEC balance, location hierarchy, and tracked contracts directly into Playnite — with automated flight logging, Write-API Quick Ship Actions, live RSI Server Status, and maintenance tools.
 
-🌐 **Official Showcase & Direct Downloads**: [https://playnite.goover.dev/](https://playnite.goover.dev/)  
-[GitHub Repository](https://github.com/gOOvER/Playnite-StarCitizen-Companion) | [Issue Tracker](https://github.com/gOOvER/Playnite-StarCitizen-Companion/issues) | [Discord](https://dsc.gg/goover)
+[Official Showcase & Downloads](https://playnite.goover.dev/) | [GitHub Repository](https://github.com/gOOvER/Playnite-StarCitizen-Companion) | [Issue Tracker](https://github.com/gOOvER/Playnite-StarCitizen-Companion/issues) | [Contributors](CONTRIBUTORS.md) | [Discord](https://dsc.gg/goover)
 
 ---
 
 ## Features
 
-- **Automated SCLogMate Background Lifecycle**:
-  - Automatically starts **SCLogMate** in the background when Star Citizen starts.
-- **Flight Debriefing & Push Notifications**:
-  - Displays a clean session summary notification when exiting Star Citizen:
-    - 🚀 Pilot's vessel
-    - ⏱️ Flight duration
-    - 💰 Profit / loss (aUEC)
-    - 🎯 Completed missions, kills, and deaths
-    - 🏦 Current aUEC wallet balance
-- **Live CIG / RSI Server Status (Top Panel)**:
-  - Adds a live status indicator directly in the Playnite top panel.
-  - One-click dialog showing Platform, Persistent Universe, and Arena Commander status.
-- **In-Library Tools & Maintenance Menu**:
-  - Right-click any Star Citizen game in your library to access:
-    - 🧹 **Shader Cache Cleaner**: Cleans DirectX/Vulkan shaders with 1 click.
-    - 💾 **Controls Backup**: Safely backs up `actionmaps.xml` with timestamps.
-    - 📸 **Open Screenshots Folder**.
-    - 🚀 **Open SCLogMate**.
-    - 🌐 **Erkul DPS Calculator**.
+- **Official Star Citizen SDK 5.0.0 Telemetry API (Local gRPC)**:
+  - Connects directly to Star Citizen's built-in local gRPC telemetry server (`127.0.0.1:2942`) with `Bearer` passphrase authentication — no external log scrapers required.
+  - Auto-connects on Playnite or game launch with exponential backoff and clean reconnect handling.
+- **Live Flight Deck (Playnite Sidebar View)**:
+  - **Pilot & Character**: Handle, live aUEC balance & session delta, full star-map location hierarchy, jurisdiction, Armistice & CrimeStat badges, locomotion/crew role/operator mode, Health/Oxygen/Hunger/Thirst/Heart Rate/Temp, and tracked contract progress.
+  - **Ship & Flight Instruments**: Vessel name & manufacturer, Master Mode (`NAV` / `SCM` / `STEALTH`), Speed, Altitude & Heading, G-Force, Hydrogen & Quantum fuel, Shields, Hull integrity, Boost reserves, Landing Gear/VTOL/Lights/Doors state, and Quantum Travel ETA/destination.
+  - **Performance Badge**: Live Client FPS, Server FPS, Ping, and Shard name (when debug telemetry is enabled in-game).
+- **Quick Ship Actions (Telemetry Write API)**:
+  - Trigger direct in-game vehicle actions from Playnite (Lights, Landing Gear, VTOL, Lock/Unlock/Open/Close Doors, Master Modes, Coupled/Decoupled) plus an action inspector powered by `ListTriggerableActions`.
+- **Automatic Flight Log & Lifetime Stats**:
+  - Automatically records every session to `flight_sessions.json` and `FlightLog.md` (ships flown, duration, aUEC delta, peak speed & max G, visited locations, tracked contracts, deaths/downed count).
+- **Live RSI Server Status & Maintenance Tools**:
+  - Top-panel RSI Server Status indicator (Platform, Persistent Universe, Arena Commander).
+  - 1-click Shader Cache Cleaner, timestamped `actionmaps.xml` Controls Backup, Screenshots/Log Backups/`Game.log` shortcuts, and quick links to Erkul, SC-Trade Tools, and CIG Patch Notes.
+
+---
+
+## Telemetry Setup (1 Minute)
+
+1. Launch **Star Citizen** and open **Options → Comms, FOIP, VR & Head Tracking**.
+2. Copy your **Game Telemetry Passphrase**.
+3. In Playnite, open **Settings → Extensions → Star Citizen Companion**, paste the passphrase, and click **Save**.
+4. Open the **Star Citizen Companion** sidebar view — live telemetry connects automatically!
+
+> **License & Compliance Notice:** This plugin uses the official Star Citizen SDK 5.0.0 Telemetry API strictly in a **non-commercial**, **local-only** manner in accordance with the Cloud Imperium Games Star Citizen Developer Terms and Licence.
 
 ---
 
@@ -55,12 +61,12 @@ A powerful Playnite generic plugin that integrates **SCLogMate**, live **RSI ser
 
 ## Support & Donate
 
-If you enjoy this plugin and want to support its ongoing development, feel free to support on Ko-fi:
+If you enjoy this plugin and want to support my ongoing development, feel free to support me:
 
+[![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?style=for-the-badge&logo=ko-fi&logoColor=white)](https://donate.goover.dev)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://dsc.gg/goover)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20gOOvER-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/goover)
 
-Direct link: [https://ko-fi.com/goover](https://ko-fi.com/goover)
+Direct link: [https://donate.goover.dev](https://donate.goover.dev)
 
 ---
 
