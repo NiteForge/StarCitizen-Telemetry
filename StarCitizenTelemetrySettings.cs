@@ -2,9 +2,9 @@ using Playnite.SDK;
 using Playnite.SDK.Data;
 using System.Collections.Generic;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
-    public class StarCitizenCompanionSettings : ObservableObject
+    public class StarCitizenTelemetrySettings : ObservableObject
     {
         private string telemetryHost = "127.0.0.1";
         private int telemetryPort = 2942;
@@ -64,13 +64,13 @@ namespace StarCitizenCompanion
         }
     }
 
-    public class StarCitizenCompanionSettingsViewModel : ObservableObject, ISettings
+    public class StarCitizenTelemetrySettingsViewModel : ObservableObject, ISettings
     {
-        public readonly StarCitizenCompanion Plugin;
-        private StarCitizenCompanionSettings editingClone;
+        public readonly StarCitizenTelemetry Plugin;
+        private StarCitizenTelemetrySettings editingClone;
 
-        private StarCitizenCompanionSettings settings;
-        public StarCitizenCompanionSettings Settings
+        private StarCitizenTelemetrySettings settings;
+        public StarCitizenTelemetrySettings Settings
         {
             get => settings;
             set
@@ -80,11 +80,11 @@ namespace StarCitizenCompanion
             }
         }
 
-        public StarCitizenCompanionSettingsViewModel(StarCitizenCompanion plugin)
+        public StarCitizenTelemetrySettingsViewModel(StarCitizenTelemetry plugin)
         {
             Plugin = plugin;
-            var savedSettings = plugin.LoadPluginSettings<StarCitizenCompanionSettings>();
-            Settings = savedSettings ?? new StarCitizenCompanionSettings();
+            var savedSettings = plugin.LoadPluginSettings<StarCitizenTelemetrySettings>();
+            Settings = savedSettings ?? new StarCitizenTelemetrySettings();
         }
 
         public void BeginEdit()

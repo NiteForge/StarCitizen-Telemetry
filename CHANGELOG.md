@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Star Citizen Companion plugin for Playnite will be documented in this file.
+All notable changes to the STAR CITIZEN TELEMETRY plugin for Playnite will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added secure passphrase input (masked `PasswordBox` with Show toggle and ASCII/length validation) and auto-detected Star Citizen install directory with optional override in plugin settings.
 
 ### Changed
-- Excluded `PlayniteSDK` runtime assets in `StarCitizenCompanion.csproj` and stripped non-Windows gRPC native binaries during `.pext` packaging.
+- Renamed plugin, assembly, and repository from **Star Citizen Companion** (`Playnite-StarCitizen-Companion`) to **Star Citizen Telemetry** (`Playnite-StarCitizen-Telemetry`) while keeping the same Playnite extension GUID (`24a1d01b-6c77-42d6-a16a-428e6216e5be`) so existing settings and flight logs are preserved.
+- Excluded `PlayniteSDK` runtime assets in `StarCitizenTelemetry.csproj` and stripped non-Windows gRPC native binaries during `.pext` packaging.
 - Replaced hardcoded `J:\StarCitizen\LIVE` fallback with dynamic Playnite library lookup (`ResolveStarCitizenInstallDir`).
 
 ### Fixed

@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
     public static class FlightLogStorage
     {
@@ -18,7 +18,7 @@ namespace StarCitizenCompanion
         {
             var dir = !string.IsNullOrEmpty(pluginUserDataPath)
                 ? pluginUserDataPath
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite", "StarCitizenCompanion");
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Playnite", "StarCitizenTelemetry");
 
             if (!Directory.Exists(dir))
             {

@@ -1,13 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
-    public partial class StarCitizenCompanionSettingsView : UserControl
+    public partial class StarCitizenTelemetrySettingsView : UserControl
     {
         private bool _updatingPassword;
 
-        public StarCitizenCompanionSettingsView()
+        public StarCitizenTelemetrySettingsView()
         {
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
@@ -26,7 +26,7 @@ namespace StarCitizenCompanion
 
         private void SyncPasswordBoxFromViewModel()
         {
-            if (DataContext is StarCitizenCompanionSettingsViewModel vm && vm.Settings != null)
+            if (DataContext is StarCitizenTelemetrySettingsViewModel vm && vm.Settings != null)
             {
                 _updatingPassword = true;
                 try
@@ -47,7 +47,7 @@ namespace StarCitizenCompanion
         private void PwdPassphrase_PasswordChanged(object sender, RoutedEventArgs e)
         {
             if (_updatingPassword) return;
-            if (DataContext is StarCitizenCompanionSettingsViewModel vm && vm.Settings != null)
+            if (DataContext is StarCitizenTelemetrySettingsViewModel vm && vm.Settings != null)
             {
                 vm.Settings.TelemetryPassphrase = PwdPassphrase.Password;
             }
@@ -71,7 +71,7 @@ namespace StarCitizenCompanion
 
         private void BtnBrowseInstallDir_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is StarCitizenCompanionSettingsViewModel vm && vm.Plugin != null)
+            if (DataContext is StarCitizenTelemetrySettingsViewModel vm && vm.Plugin != null)
             {
                 var selected = vm.Plugin.PlayniteApi.Dialogs.SelectFolder();
                 if (!string.IsNullOrWhiteSpace(selected))

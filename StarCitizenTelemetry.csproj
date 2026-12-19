@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net462</TargetFramework>
-    <AssemblyName>StarCitizenCompanion</AssemblyName>
-    <RootNamespace>StarCitizenCompanion</RootNamespace>
+    <AssemblyName>StarCitizenTelemetry</AssemblyName>
+    <RootNamespace>StarCitizenTelemetry</RootNamespace>
     <UseWPF>true</UseWPF>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>

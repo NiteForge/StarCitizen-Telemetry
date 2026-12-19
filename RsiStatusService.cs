@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
     public enum RsiSystemStatus
     {
@@ -52,7 +52,7 @@ namespace StarCitizenCompanion
         static RsiStatusService()
         {
             httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Playnite-StarCitizen-Companion/1.0");
+            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Playnite-StarCitizen-Telemetry/1.0");
         }
 
         private class RsiStatusPayload

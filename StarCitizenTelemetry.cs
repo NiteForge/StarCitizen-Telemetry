@@ -10,20 +10,20 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Controls;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
-    public class StarCitizenCompanion : GenericPlugin
+    public class StarCitizenTelemetry : GenericPlugin
     {
         private static readonly ILogger logger = LogManager.GetLogger();
 
-        private StarCitizenCompanionSettingsViewModel settings { get; set; }
+        private StarCitizenTelemetrySettingsViewModel settings { get; set; }
         public TelemetryService Telemetry { get; }
 
         public override Guid Id { get; } = Guid.Parse("24a1d01b-6c77-42d6-a16a-428e6216e5be");
 
-        public StarCitizenCompanion(IPlayniteAPI api) : base(api)
+        public StarCitizenTelemetry(IPlayniteAPI api) : base(api)
         {
-            settings = new StarCitizenCompanionSettingsViewModel(this);
+            settings = new StarCitizenTelemetrySettingsViewModel(this);
             Telemetry = new TelemetryService();
             Telemetry.SessionCheckpointed += OnTelemetrySessionCheckpointed;
             Telemetry.SessionCompleted += OnTelemetrySessionCompleted;
@@ -136,11 +136,11 @@ namespace StarCitizenCompanion
 
             yield return new SidebarItem
             {
-                Title = "Star Citizen Companion",
+                Title = "STAR CITIZEN TELEMETRY",
                 Icon = iconPath,
                 Type = SiderbarItemType.View,
                 Visible = true,
-                Opened = () => new StarCitizenCompanionSidebarView(PlayniteApi, settings, Telemetry)
+                Opened = () => new StarCitizenTelemetrySidebarView(PlayniteApi, settings, Telemetry)
             };
         }
 
@@ -266,7 +266,7 @@ namespace StarCitizenCompanion
             yield return new GameMenuItem
             {
                 MenuSection = "Star Citizen Tools",
-                Description = "Companion Settings...",
+                Description = "Telemetry Settings...",
                 Action = (a) => PlayniteApi.MainView.OpenPluginSettings(Id)
             };
         }
@@ -278,7 +278,7 @@ namespace StarCitizenCompanion
 
         public override UserControl GetSettingsView(bool firstRunSettings)
         {
-            return new StarCitizenCompanionSettingsView();
+            return new StarCitizenTelemetrySettingsView();
         }
     }
 }

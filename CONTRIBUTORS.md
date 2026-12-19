@@ -1,6 +1,6 @@
 # Contributors
 
-Thank you to everyone who has contributed to **Star Citizen Companion for Playnite**!
+Thank you to everyone who has contributed to **STAR CITIZEN TELEMETRY for Playnite**!
 
 ## Author & Maintainer
 

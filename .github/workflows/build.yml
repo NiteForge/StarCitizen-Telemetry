@@ -17,7 +17,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v4
@@ -25,10 +25,10 @@ jobs:
         dotnet-version: '8.0.x'
 
     - name: Restore dependencies
-      run: dotnet restore StarCitizenCompanion.csproj
+      run: dotnet restore StarCitizenTelemetry.csproj
 
     - name: Build Project (Release)
-      run: dotnet build StarCitizenCompanion.csproj -c Release --no-restore -p:DebugType=none -p:DebugSymbols=false
+      run: dotnet build StarCitizenTelemetry.csproj -c Release --no-restore -p:DebugType=none -p:DebugSymbols=false
 
     - name: Package Playnite Extension (.pext)
       id: package
@@ -42,11 +42,11 @@ jobs:
 
         # Read addon ID and version from extension.yaml
         $yamlContent = Get-Content (Join-Path $outDir "extension.yaml") -Raw
-        $addonId = if ($yamlContent -match '(?m)^Id:\s*([^\r\n]+)') { $Matches[1].Trim() } else { "StarCitizenCompanion_24a1d01b-6c77-42d6-a16a-428e6216e5be" }
+        $addonId = if ($yamlContent -match '(?m)^Id:\s*([^\r\n]+)') { $Matches[1].Trim() } else { "StarCitizenTelemetry_24a1d01b-6c77-42d6-a16a-428e6216e5be" }
         $version = if ($yamlContent -match '(?m)^Version:\s*([^\r\n]+)') { $Matches[1].Trim() } else { "0.1.0" }
         $versionTag = $version -replace '\.', '_'
 
-        $pextName = "StarCitizenCompanion_v${version}.pext"
+        $pextName = "StarCitizenTelemetry_v${version}.pext"
         $pextPath = Join-Path "bin" $pextName
 
         Write-Host "Creating extension package: $pextName"
@@ -56,7 +56,7 @@ jobs:
         echo "pext_path=$pextPath" >> $env:GITHUB_OUTPUT
 
     - name: Upload Build Artifacts
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ steps.package.outputs.pext_name }}
         path: ${{ steps.package.outputs.pext_path }}

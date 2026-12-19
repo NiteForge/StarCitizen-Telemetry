@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
     public enum TelemetryConnectionState
     {

@@ -31,7 +31,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -41,10 +41,10 @@ jobs:
         dotnet-version: '8.0.x'
 
     - name: Restore dependencies
-      run: dotnet restore StarCitizenCompanion.csproj
+      run: dotnet restore StarCitizenTelemetry.csproj
 
     - name: Build Project (Release)
-      run: dotnet build StarCitizenCompanion.csproj -c Release --no-restore -p:DebugType=none -p:DebugSymbols=false
+      run: dotnet build StarCitizenTelemetry.csproj -c Release --no-restore -p:DebugType=none -p:DebugSymbols=false
 
     - name: Package Playnite Extension (.pext)
       id: package
@@ -62,10 +62,10 @@ jobs:
 
         # Read addon ID from extension.yaml
         $yamlContent = Get-Content (Join-Path $outDir "extension.yaml") -Raw
-        $addonId = if ($yamlContent -match '(?m)^Id:\s*([^\r\n]+)') { $Matches[1].Trim() } else { "StarCitizenCompanion_24a1d01b-6c77-42d6-a16a-428e6216e5be" }
+        $addonId = if ($yamlContent -match '(?m)^Id:\s*([^\r\n]+)') { $Matches[1].Trim() } else { "StarCitizenTelemetry_24a1d01b-6c77-42d6-a16a-428e6216e5be" }
         $versionTag = $cleanVer -replace '\.', '_'
 
-        $pextName = "StarCitizenCompanion_v${cleanVer}.pext"
+        $pextName = "StarCitizenTelemetry_v${cleanVer}.pext"
         $pextPath = Join-Path "bin" $pextName
 
         Write-Host "Creating release package: $pextName"
@@ -103,20 +103,20 @@ jobs:
         }
 
         if ([string]::IsNullOrWhiteSpace($notes)) {
-          $notes = "Release $tag of Star Citizen Companion Playnite Generic Plugin."
+          $notes = "Release $tag of STAR CITIZEN TELEMETRY Playnite Generic Plugin."
         }
 
         $notes += "`r`n`r`n---`r`n### 🛡️ Package Integrity`r`n"
         $notes += "- **File:** `$pextName``r`n"
         $notes += "- **SHA-256:** ``$hash```r`n"
-        $notes += "`r`n---`r`n📋 **Full Changelog:** https://github.com/gOOvER/Playnite-StarCitizen-Companion/blob/main/CHANGELOG.md"
+        $notes += "`r`n---`r`n📋 **Full Changelog:** https://github.com/gOOvER/Playnite-StarCitizen-Telemetry/blob/main/CHANGELOG.md"
 
         Set-Content -Path "bin/RELEASE_NOTES.md" -Value $notes -Encoding UTF8
 
     - name: Publish GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        name: Star Citizen Companion ${{ steps.package.outputs.release_tag }}
+        name: STAR CITIZEN TELEMETRY ${{ steps.package.outputs.release_tag }}
         tag_name: ${{ steps.package.outputs.release_tag }}
         body_path: bin/RELEASE_NOTES.md
         draft: ${{ inputs.draft == true || github.event.inputs.draft == 'true' }}

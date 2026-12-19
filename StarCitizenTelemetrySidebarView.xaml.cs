@@ -10,12 +10,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace StarCitizenCompanion
+namespace StarCitizenTelemetry
 {
-    public partial class StarCitizenCompanionSidebarView : UserControl
+    public partial class StarCitizenTelemetrySidebarView : UserControl
     {
         private readonly IPlayniteAPI _api;
-        private readonly StarCitizenCompanionSettingsViewModel _settings;
+        private readonly StarCitizenTelemetrySettingsViewModel _settings;
         private readonly TelemetryService _telemetry;
 
         private static readonly Brush GreenBrush = CreateFrozenBrush("#4ade80");
@@ -42,9 +42,9 @@ namespace StarCitizenCompanion
             return b;
         }
 
-        public StarCitizenCompanionSidebarView(
+        public StarCitizenTelemetrySidebarView(
             IPlayniteAPI api,
-            StarCitizenCompanionSettingsViewModel settings,
+            StarCitizenTelemetrySettingsViewModel settings,
             TelemetryService telemetry)
         {
             InitializeComponent();
