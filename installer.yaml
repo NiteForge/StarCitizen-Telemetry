@@ -1,0 +1,13 @@
+AddonId: StarCitizenTelemetry_24a1d01b-6c77-42d6-a16a-428e6216e5be
+Packages:
+  - Version: 1.0.0
+    RequiredApiVersion: 6.18.0
+    ReleaseDate: 2026-12-19
+    PackageUrl: https://github.com/gOOvER/Playnite-StarCitizen-Telemetry/releases/download/v1.0.0/StarCitizenTelemetry_v1.0.0.pext
+    Changelog:
+      - Initial release of STAR CITIZEN TELEMETRY powered by the official Star Citizen SDK 5.0.0 local gRPC Telemetry API (100% sc.game.telemetry.v1 coverage)
+      - Penumbra-harmonized 3-tab MFD Flight Deck (Flight Deck with integrated Systems & Avionics, Performance & Network, Flight Log & Tools)
+      - Live Pilot & Bio-Telemetry, Ship MFD with all 9 power subsystems, per-face shields, 10-indicator Cockpit Annunciator Warning Panel, 19 IFCS Flight Settings, Weapons Loadout, Force Feedback & Live Events Feed
+      - Quick Ship Actions via the official Telemetry Write API (TriggerGameAction & ListTriggerableActions)
+      - Automated Flight Log (flight_sessions.json + FlightLog.md), live RSI Server Status, and Maintenance Tools
+      - Includes step-by-step Star Citizen telemetry setup guide (docs/SETUP-GUIDE.md)
