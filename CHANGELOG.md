@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.0.1] - 2026-12-19
+
 ### Removed
 - Removed redundant RSI Server Status button from Playnite's Top Panel (live RSI Server Status remains available directly in the **Flight Log & Tools** sidebar tab).
 
