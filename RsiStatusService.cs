@@ -1,8 +1,8 @@
 using Playnite.SDK;
+using Playnite.SDK.Data;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace StarCitizenCompanion
@@ -32,10 +32,10 @@ namespace StarCitizenCompanion
         {
             switch (SummaryStatus)
             {
-                case RsiSystemStatus.Operational: return "Operational (Alle Systeme online)";
-                case RsiSystemStatus.Degraded: return "Degraded (Eingeschränkte Leistung)";
-                case RsiSystemStatus.Down: return "Outage / Wartung";
-                default: return "Status unbekannt";
+                case RsiSystemStatus.Operational: return "Operational (All systems online)";
+                case RsiSystemStatus.Degraded: return "Degraded (Partial disruption)";
+                case RsiSystemStatus.Down: return "Outage / Maintenance";
+                default: return "Status unknown";
             }
         }
     }
@@ -43,11 +43,30 @@ namespace StarCitizenCompanion
     public static class RsiStatusService
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private static readonly HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        private static readonly HttpClient httpClient;
         private const string StatusJsonUrl = "https://status.robertsspaceindustries.com/index.json";
 
         private static RsiStatusResult cachedStatus;
         private static DateTime lastFetch = DateTime.MinValue;
+
+        static RsiStatusService()
+        {
+            httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Playnite-StarCitizen-Companion/1.0");
+        }
+
+        private class RsiStatusPayload
+        {
+            public string title { get; set; }
+            public string summaryStatus { get; set; }
+            public List<RsiSystemPayload> systems { get; set; }
+        }
+
+        private class RsiSystemPayload
+        {
+            public string name { get; set; }
+            public string status { get; set; }
+        }
 
         public static async Task<RsiStatusResult> GetStatusAsync(bool forceRefresh = false)
         {
@@ -58,26 +77,29 @@ namespace StarCitizenCompanion
 
             try
             {
-                httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Playnite-StarCitizen-Companion/1.0");
-                var json = await httpClient.GetStringAsync(StatusJsonUrl);
+                var json = await httpClient.GetStringAsync(StatusJsonUrl).ConfigureAwait(false);
+                var payload = Serialization.FromJson<RsiStatusPayload>(json);
 
                 var result = new RsiStatusResult
                 {
+                    Title = !string.IsNullOrWhiteSpace(payload?.title) ? payload.title : "RSI Status",
+                    SummaryStatus = ParseStatus(payload?.summaryStatus),
                     LastChecked = DateTime.Now
                 };
 
-                var summaryMatch = Regex.Match(json, @"[""']summaryStatus[""']s*:s*[""']([^""']+)[""']");
-                if (summaryMatch.Success)
+                if (payload?.systems != null)
                 {
-                    result.SummaryStatus = ParseStatus(summaryMatch.Groups[1].Value);
-                }
-
-                var systemMatches = Regex.Matches(json, @"{s*[""']name[""']s*:s*[""']([^""']+)[""'].*?[""']status[""']s*:s*[""']([^""']+)[""']", RegexOptions.Singleline);
-                foreach (Match m in systemMatches)
-                {
-                    var name = m.Groups[1].Value;
-                    var status = ParseStatus(m.Groups[2].Value);
-                    result.Systems.Add(new RsiSystemInfo { Name = name, Status = status });
+                    foreach (var sys in payload.systems)
+                    {
+                        if (!string.IsNullOrWhiteSpace(sys?.name))
+                        {
+                            result.Systems.Add(new RsiSystemInfo
+                            {
+                                Name = sys.name,
+                                Status = ParseStatus(sys.status)
+                            });
+                        }
+                    }
                 }
 
                 cachedStatus = result;
@@ -94,7 +116,7 @@ namespace StarCitizenCompanion
         private static RsiSystemStatus ParseStatus(string val)
         {
             if (string.IsNullOrEmpty(val)) return RsiSystemStatus.Unknown;
-            switch (val.ToLowerInvariant())
+            switch (val.Trim().ToLowerInvariant())
             {
                 case "operational": return RsiSystemStatus.Operational;
                 case "degraded":

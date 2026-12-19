@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Excluded `PlayniteSDK` runtime assets in `StarCitizenCompanion.csproj` and stripped non-Windows gRPC native binaries during `.pext` packaging.
 - Replaced hardcoded `J:\StarCitizen\LIVE` fallback with dynamic Playnite library lookup (`ResolveStarCitizenInstallDir`).
 
+### Fixed
+- Fixed `RsiStatusService` returning `Status unknown` by replacing broken regex parsing (`s*` instead of `\s*`) with typed JSON deserialization (`Playnite.SDK.Data.Serialization`) and initializing the `HttpClient` User-Agent header once.
+
 ### Removed
 - Removed legacy external log-parser (`SCLogMateBridge.cs`) and `Microsoft.Data.Sqlite` dependency in favor of native Star Citizen SDK 5.0.0 Telemetry API streaming.
 
