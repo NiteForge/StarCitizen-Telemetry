@@ -11,7 +11,7 @@
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.37.1" />
     <PackageReference Include="Grpc.Core" Version="2.46.6" />
-    <PackageReference Include="Grpc.Tools" Version="2.62.0" PrivateAssets="All" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
     <PackageReference Include="PlayniteSDK" Version="6.18.0">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
