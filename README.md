@@ -1,7 +1,7 @@
 # STAR CITIZEN TELEMETRY for Playnite
 
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/gOOvER/Playnite-StarCitizen-Telemetry?style=flat-square)](https://github.com/gOOvER/Playnite-StarCitizen-Telemetry/releases)
-[![Website](https://img.shields.io/badge/playnite.goover.dev-Showcase%20%26%20Downloads-ea8024?style=flat-square&logo=googlechrome&logoColor=white)](https://playnite.goover.dev)
+[![GitHub release (latest by date)](https://img.shields.io/github/v/release/NiteForge/StarCitizen-Telemetry?style=flat-square)](https://github.com/NiteForge/StarCitizen-Telemetry/releases)
+[![Website](https://img.shields.io/badge/niteforge.dev-Showcase%20%26%20Downloads-ea8024?style=flat-square&logo=googlechrome&logoColor=white)](https://niteforge.dev)
 [![SDK 5.0.0](https://img.shields.io/badge/Star%20Citizen%20SDK-5.0.0%20Telemetry%20API-4fc3f7?style=flat-square)](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
 [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?style=flat-square&logo=ko-fi&logoColor=white)](https://donate.goover.dev)
@@ -9,7 +9,7 @@
 
 A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 Telemetry API** (`gRPC` on `127.0.0.1:2942`). Stream live flight instruments, character vitals, aUEC balance, location hierarchy, and tracked contracts directly into Playnite — with automated flight logging, Write-API Quick Ship Actions, live RSI Server Status, and maintenance tools.
 
-[Official Showcase & Downloads](https://playnite.goover.dev/) | [GitHub Repository](https://github.com/gOOvER/Playnite-StarCitizen-Telemetry) | [Issue Tracker](https://github.com/gOOvER/Playnite-StarCitizen-Telemetry/issues) | [Contributors](CONTRIBUTORS.md) | [Discord](https://dsc.gg/goover)
+[Official Showcase & Downloads](https://niteforge.dev/) | [GitHub Repository](https://github.com/NiteForge/StarCitizen-Telemetry) | [Issue Tracker](https://github.com/NiteForge/StarCitizen-Telemetry/issues) | [Contributors](CONTRIBUTORS.md) | [Discord](https://dsc.gg/goover)
 
 ---
 
@@ -48,7 +48,7 @@ A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 T
 
 ## Installation
 
-1. Download the latest `.pext` package from the [Releases](https://github.com/gOOvER/Playnite-StarCitizen-Telemetry/releases) page.
+1. Download the latest `.pext` package from the [Releases](https://github.com/NiteForge/StarCitizen-Telemetry/releases) page.
 2. Double-click the `.pext` file to install it into Playnite.
 3. Restart Playnite.
 
