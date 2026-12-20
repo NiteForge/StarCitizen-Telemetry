@@ -1,0 +1,64 @@
+name: Check Star Citizen SDK Updates
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  check-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check cig-oss/starcitizen-sdk latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CURRENT_TAG=$(jq -r '.currentTag' Protos/SDK_VERSION.json)
+          UPSTREAM_REPO=$(jq -r '.upstreamRepo' Protos/SDK_VERSION.json)
+
+          LATEST_JSON=$(gh api "repos/${UPSTREAM_REPO}/releases/latest")
+          LATEST_TAG=$(echo "$LATEST_JSON" | jq -r '.tag_name')
+          LATEST_URL=$(echo "$LATEST_JSON" | jq -r '.html_url')
+          PUBLISHED_AT=$(echo "$LATEST_JSON" | jq -r '.published_at')
+
+          echo "Current SDK tag: ${CURRENT_TAG}"
+          echo "Latest upstream SDK tag: ${LATEST_TAG} (${PUBLISHED_AT})"
+
+          if [ "$LATEST_TAG" = "$CURRENT_TAG" ] || [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
+            echo "Star Citizen SDK is up to date (${CURRENT_TAG})."
+            exit 0
+          fi
+
+          ISSUE_TITLE="[SDK Update]: Star Citizen SDK ${LATEST_TAG} available (current: ${CURRENT_TAG})"
+          EXISTING=$(gh issue list --state open --search "\"${LATEST_TAG}\" in:title" --json number --jq 'length')
+          if [ "$EXISTING" -gt 0 ]; then
+            echo "An open issue for ${LATEST_TAG} already exists."
+            exit 0
+          fi
+
+          gh label create "sdk-update" --color "38bdf8" --description "Upstream Star Citizen SDK release detected" 2>/dev/null || true
+
+          BODY=$(cat <<EOF
+          A new official **Star Citizen SDK** release has been published by CIG!
+
+          - **Current integrated SDK:** \`${CURRENT_TAG}\`
+          - **New upstream SDK:** \`${LATEST_TAG}\` (published \`${PUBLISHED_AT}\`)
+          - **Upstream Release:** ${LATEST_URL}
+          - **RSI Developers Portal:** https://developers.robertsspaceindustries.com/
+
+          ### Next Steps
+          1. Download the new SDK archive from ${LATEST_URL} and diff \`api.proto\` / \`types.proto\` against \`Protos/sc/game/telemetry/v1/\`.
+          2. Implement any new fields, enums, or RPC actions in \`TelemetryService.cs\` / \`TelemetryModels.cs\` / UI.
+          3. Update \`Protos/SDK_VERSION.json\` to \`${LATEST_TAG}\` and publish a new release.
+          EOF
+          )
+
+          gh issue create --title "$ISSUE_TITLE" --body "$BODY" --label "sdk-update"

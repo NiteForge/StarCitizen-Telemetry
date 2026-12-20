@@ -2,7 +2,7 @@
 
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/NiteForge/StarCitizen-Telemetry?style=flat-square)](https://github.com/NiteForge/StarCitizen-Telemetry/releases)
 [![Website](https://img.shields.io/badge/niteforge.dev-Showcase%20%26%20Downloads-ea8024?style=flat-square&logo=googlechrome&logoColor=white)](https://niteforge.dev)
-[![SDK 5.0.0](https://img.shields.io/badge/Star%20Citizen%20SDK-5.0.0%20Telemetry%20API-4fc3f7?style=flat-square)](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/)
+[![SDK 5.0.4](https://img.shields.io/badge/Star%20Citizen%20SDK-sc--5.0.4%20Telemetry%20API-4fc3f7?style=flat-square)](https://github.com/cig-oss/starcitizen-sdk/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
 [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?style=flat-square&logo=ko-fi&logoColor=white)](https://donate.goover.dev)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://dsc.gg/goover)
@@ -40,7 +40,8 @@ A Playnite generic plugin powered by the official **RSI Star Citizen SDK 5.0.0 T
 4. *(Optional — for the Performance & Network tab)* Add `server.game.telemetry.debug.displayinfo = 1` to your `StarCitizen\LIVE\USER.cfg` or run it in the in-game console (`~` / `^`).
 5. Open the **STAR CITIZEN TELEMETRY** sidebar view — live telemetry connects automatically!
 
-📘 **Full Step-by-Step Setup & Troubleshooting Guide:** [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)
+📘 **Full Step-by-Step Setup & Troubleshooting Guide:** [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)  
+🔗 **Official SDK Reference:** [RSI Developers Portal](https://developers.robertsspaceindustries.com/) · [cig-oss/starcitizen-sdk](https://github.com/cig-oss/starcitizen-sdk) (tracked automatically in [Protos/SDK_VERSION.json](Protos/SDK_VERSION.json))
 
 > **License & Compliance Notice:** This plugin uses the official Star Citizen SDK 5.0.0 Telemetry API strictly in a **non-commercial**, **local-only** manner in accordance with the Cloud Imperium Games Star Citizen Developer Terms and Licence.
 

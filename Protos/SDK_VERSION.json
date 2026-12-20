@@ -1,0 +1,11 @@
+{
+  "portalUrl": "https://developers.robertsspaceindustries.com/",
+  "docsUrl": "https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/",
+  "upstreamRepo": "cig-oss/starcitizen-sdk",
+  "currentTag": "sc-5.0.4",
+  "verifiedAt": "2026-12-20",
+  "protos": {
+    "Protos/sc/game/telemetry/v1/api.proto": "identical-to-sc-5.0.4",
+    "Protos/sc/game/telemetry/v1/types.proto": "identical-to-sc-5.0.4"
+  }
+}
