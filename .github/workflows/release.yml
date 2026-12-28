@@ -118,7 +118,7 @@ jobs:
         Set-Content -Path "bin/RELEASE_NOTES.md" -Value $notes -Encoding UTF8
 
     - name: Publish GitHub Release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         name: STAR CITIZEN TELEMETRY ${{ steps.package.outputs.release_tag }}
         tag_name: ${{ steps.package.outputs.release_tag }}
